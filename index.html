@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <title>Daily Management — Tasks & Eisenhower Matrix</title>
+
+  <!-- Modern Inter & SF-style Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <!-- Google Identity Services (Per-user Google Calendar OAuth2) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+
+<body>
+  <!-- Sidebar backdrop (mobile) -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="app.closeMobileSidebar()"></div>
+
+  <!-- =========================================================
+       LEFT SIDEBAR NAVIGATION
+       ========================================================= -->
+  <nav id="app-sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">DM</div>
+      <span class="sidebar-brand-name">Daily Management</span>
+    </div>
+
+    <div class="sidebar-section-label">Tasks</div>
+
+    <button class="sidebar-nav-item active" data-view="kanban" onclick="app.switchView('kanban')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="18" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="10" rx="1"></rect>
+      </svg>
+      <span>Kanban</span>
+      <span class="sidebar-badge" id="badge-kanban-count">0</span>
+    </button>
+
+    <button class="sidebar-nav-item" data-view="matrix" onclick="app.switchView('matrix')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+        <rect x="13" y="3" width="8" height="8" rx="1"></rect>
+        <rect x="3" y="13" width="8" height="8" rx="1"></rect>
+        <rect x="13" y="13" width="8" height="8" rx="1"></rect>
+      </svg>
+      <span>Priority Matrix</span>
+      <span class="sidebar-badge" id="badge-matrix-count">0</span>
+    </button>
+
+    <button class="sidebar-nav-item" data-view="p2projects" onclick="app.switchView('p2projects')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+      </svg>
+      <span>Projects</span>
+      <span class="sidebar-badge" id="badge-p2projects-count">0</span>
+    </button>
+
+    <button class="sidebar-nav-item" data-view="projects" onclick="app.switchView('projects')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+        <line x1="7" y1="7" x2="7.01" y2="7"></line>
+      </svg>
+      <span>Labels</span>
+      <span class="sidebar-badge" id="badge-projects-count">0</span>
+    </button>
+
+    <button class="sidebar-nav-item" data-view="list" onclick="app.switchView('list')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6"></line>
+        <line x1="8" y1="12" x2="21" y2="12"></line>
+        <line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      <span>All Tasks</span>
+    </button>
+
+    <button class="sidebar-nav-item" data-view="goals" id="tab-goals" onclick="app.switchView('goals')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="6"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
+      </svg>
+      <span>Yearly Goals</span>
+      <span class="sidebar-badge" id="badge-goals-count">0</span>
+    </button>
+
+    <div class="sidebar-section-label" id="sidebarNotesLabel">Notes</div>
+
+    <button class="sidebar-nav-item" data-view="notes" id="tab-notes" onclick="app.switchView('notes')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="16" y1="13" x2="8" y2="13"></line>
+        <line x1="16" y1="17" x2="8" y2="17"></line>
+        <polyline points="10 9 9 9 8 9"></polyline>
+      </svg>
+      <span>Notes</span>
+      <span class="sidebar-badge" id="badge-notes-count">0</span>
+    </button>
+
+    <div class="sidebar-bottom">
+      <button class="sidebar-profile-btn" onclick="handleProfilePillClick()">
+        <div class="user-avatar-dot" id="userAvatarInitial">U</div>
+        <div>
+          <div class="sidebar-email-text" id="headerUserEmail">Loading...</div>
+        </div>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile bottom tab bar -->
+  <div class="mobile-bottom-nav" id="mobileBottomNav">
+    <button data-view="kanban" onclick="app.switchView('kanban')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="18" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="10" rx="1"></rect>
+      </svg>
+      Kanban
+    </button>
+    <button data-view="matrix" onclick="app.switchView('matrix')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+        <rect x="13" y="3" width="8" height="8" rx="1"></rect>
+        <rect x="3" y="13" width="8" height="8" rx="1"></rect>
+        <rect x="13" y="13" width="8" height="8" rx="1"></rect>
+      </svg>
+      Matrix
+    </button>
+    <button data-view="p2projects" onclick="app.switchView('p2projects')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+      </svg>
+      Projects
+    </button>
+    <button data-view="goals" onclick="app.switchView('goals')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="6"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
+      </svg>
+      Goals
+    </button>
+    <button data-view="notes" onclick="app.switchView('notes')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+      </svg>
+      Notes
+    </button>
+  </div>
+
+  <!-- App body wrapper (shifted right of sidebar) -->
+  <div class="app-body">
+
+    <!-- =========================================================
+       APP HEADER (slim — no nav tabs)
+       ========================================================= -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-section">
+          <!-- Sidebar Toggle (desktop collapse / mobile drawer) -->
+          <button type="button" id="btnSidebarToggle" class="sidebar-toggle-btn" onclick="app.toggleSidebar()" title="Hide / Show navigation menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <div class="brand-logo" style="display:none;">DM</div>
+          <div>
+            <h1 class="brand-title">Daily Management</h1>
+          </div>
+          <span class="brand-tag" id="brandTagBadge" onclick="app.openProfileModal()" title="Click to customize badge &amp; workspace" style="cursor:pointer;">⚔️</span>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="btnDarkModeToggle" class="sidebar-toggle-btn" onclick="app.toggleDarkMode()" title="Toggle Dark / Light Mode" style="margin-right:0;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Search tasks, notes, labels..."
+              oninput="app.handleSearch(this.value)">
+          </div>
+
+          <!-- Archived Tasks Button -->
+          <button class="btn-archive-header" onclick="app.openArchiveModal()"
+            title="View hidden archived/deleted tasks">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="21 8 21 21 3 21 3 8"></polyline>
+              <rect x="1" y="3" width="22" height="5"></rect>
+              <line x1="10" y1="12" x2="14" y2="12"></line>
+            </svg>
+            <span>Archived</span>
+            <span class="tab-badge" id="badge-archive-count">0</span>
+          </button>
+
+          <button class="btn-primary" id="headerPrimaryBtn" onclick="app.handleHeaderPrimary()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span id="headerPrimaryLabel">New Task</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-segmented-control">
+        <!-- Apple Segmented Switcher -->
+        <div class="segmented-tabs">
+          <button class="tab-btn active" data-view="kanban" onclick="app.switchView('kanban')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="18" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="10" rx="1"></rect>
+            </svg>
+            <span>5-Status Kanban</span>
+            <span class="tab-badge" id="badge-kanban-count">0</span>
+          </button>
+
+          <button class="tab-btn" data-view="matrix" onclick="app.switchView('matrix')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+              <rect x="13" y="3" width="8" height="8" rx="1"></rect>
+              <rect x="3" y="13" width="8" height="8" rx="1"></rect>
+              <rect x="13" y="13" width="8" height="8" rx="1"></rect>
+            </svg>
+            <span>4 Quarters Priority</span>
+            <span class="tab-badge" id="badge-matrix-count">0</span>
+          </button>
+
+          <button class="tab-btn" data-view="projects" onclick="app.switchView('projects')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Labels</span>
+            <span class="tab-badge" id="badge-projects-count">0</span>
+          </button>
+
+          <button class="tab-btn" data-view="list" onclick="app.switchView('list')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            <span>All Tasks</span>
+          </button>
+
+          <button class="tab-btn" data-view="goals" onclick="app.switchView('goals')" id="tab-goals">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="6"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+            </svg>
+            <span>Yearly Goals</span>
+            <span class="tab-badge" id="badge-goals-count">0</span>
+          </button>
+
+          <button class="tab-btn" data-view="notes" onclick="app.switchView('notes')" id="tab-notes">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span>Notes</span>
+            <span class="tab-badge" id="badge-notes-count">0</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Quick Filter Bar (outside nav-segmented-control so it stays visible with left sidebar) -->
+      <div class="filter-bar" id="taskFilterBar"
+        style="max-width:1440px;margin:8px auto 0;width:100%;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span class="filter-label">Filter:</span>
+        <select id="filterLabel" class="filter-select" onchange="app.applyFilters()">
+          <option value="">All Labels</option>
+        </select>
+        <select id="filterPriority" class="filter-select" onchange="app.applyFilters()">
+          <option value="">All Priorities</option>
+          <option value="Q1">Q1: Urgent & Important</option>
+          <option value="Q2">Q2: Not Urgent & Important</option>
+          <option value="Q3">Q3: Urgent & Not Important</option>
+          <option value="Q4">Q4: Not Urgent & Not Important</option>
+        </select>
+        <select id="filterProject" class="filter-select" onchange="app.applyFilters()">
+          <option value="">All Projects</option>
+        </select>
+        <select id="filterAssignee" class="filter-select" onchange="app.applyFilters()">
+          <option value="">All Assignees</option>
+        </select>
+        <button type="button" id="btnToggleDelegated" class="btn-sm btn-secondary" onclick="app.toggleShowOthersTasks()"
+          title="Show or hide tasks assigned to others">
+          <span id="toggleDelegatedIcon" style="display:inline-flex;align-items:center;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+              </path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </span>
+          <span id="toggleDelegatedText">Others (0)</span>
+        </button>
+        <button type="button" id="btnClearFilters" class="btn-sm" style="display:none;"
+          onclick="app.clearFilters()">Clear</button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+       MAIN VIEWS CONTAINER
+       ========================================================= -->
+    <main class="main-container">
+
+      <!-- VIEW 1: KANBAN BOARD (5 STATUSES) -->
+      <section id="view-kanban" class="view-panel active">
+        <div class="kanban-grid">
+          <!-- 1. To do -->
+          <div class="kanban-col" data-status="To do" ondragover="app.handleDragOver(event)"
+            ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropStatus(event, 'To do')">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="status-dot" style="background: var(--status-todo);"></div>
+                <span class="col-title">To do</span>
+              </div>
+              <div class="col-header-actions">
+                <span class="col-count" id="count-todo">0</span>
+                <button type="button" class="col-toggle-btn" title="Hide / Show tasks"
+                  onclick="app.toggleKanbanColumn('To do')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="col-collapsed-hint" onclick="app.toggleKanbanColumn('To do')">Tasks hidden · Click to show</div>
+            <div class="col-tasks" id="tasks-todo"></div>
+          </div>
+
+          <!-- 2. Inprogress -->
+          <div class="kanban-col" data-status="Inprogress" ondragover="app.handleDragOver(event)"
+            ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropStatus(event, 'Inprogress')">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="status-dot" style="background: var(--status-inprogress);"></div>
+                <span class="col-title">Inprogress</span>
+              </div>
+              <div class="col-header-actions">
+                <span class="col-count" id="count-inprogress">0</span>
+                <button type="button" class="col-toggle-btn" title="Hide / Show tasks"
+                  onclick="app.toggleKanbanColumn('Inprogress')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="col-collapsed-hint" onclick="app.toggleKanbanColumn('Inprogress')">Tasks hidden · Click to show
+            </div>
+            <div class="col-tasks" id="tasks-inprogress"></div>
+          </div>
+
+          <!-- 3. Late -->
+          <div class="kanban-col" data-status="Late" ondragover="app.handleDragOver(event)"
+            ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropStatus(event, 'Late')">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="status-dot" style="background: var(--status-late);"></div>
+                <span class="col-title">Late</span>
+              </div>
+              <div class="col-header-actions">
+                <span class="col-count" id="count-late">0</span>
+                <button type="button" class="col-toggle-btn" title="Hide / Show tasks"
+                  onclick="app.toggleKanbanColumn('Late')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="col-collapsed-hint" onclick="app.toggleKanbanColumn('Late')">Tasks hidden · Click to show</div>
+            <div class="col-tasks" id="tasks-late"></div>
+          </div>
+
+          <!-- 4. Monitor (internal key: ReadytoDeploy) -->
+          <div class="kanban-col" data-status="ReadytoDeploy" ondragover="app.handleDragOver(event)"
+            ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropStatus(event, 'ReadytoDeploy')">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="status-dot" style="background: var(--status-readytodeploy);"></div>
+                <span class="col-title">Monitor</span>
+              </div>
+              <div class="col-header-actions">
+                <span class="col-count" id="count-readytodeploy">0</span>
+                <button type="button" class="col-toggle-btn" title="Hide / Show tasks"
+                  onclick="app.toggleKanbanColumn('ReadytoDeploy')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="col-collapsed-hint" onclick="app.toggleKanbanColumn('ReadytoDeploy')">Tasks hidden · Click to
+              show</div>
+            <div class="col-tasks" id="tasks-readytodeploy"></div>
+          </div>
+
+          <!-- 5. Done -->
+          <div class="kanban-col" data-status="Done" ondragover="app.handleDragOver(event)"
+            ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropStatus(event, 'Done')">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="status-dot" style="background: var(--status-done);"></div>
+                <span class="col-title">Done</span>
+              </div>
+              <div class="col-header-actions">
+                <span class="col-count" id="count-done">0</span>
+                <button type="button" class="col-toggle-btn" title="Hide / Show tasks"
+                  onclick="app.toggleKanbanColumn('Done')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="col-collapsed-hint" onclick="app.toggleKanbanColumn('Done')">Tasks hidden · Click to show</div>
+            <div class="col-tasks" id="tasks-done"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: 4 QUARTERS PRIORITY MATRIX (EISENHOWER) -->
+      <section id="view-matrix" class="view-panel">
+        <div class="matrix-wrapper">
+          <div class="matrix-header-info">
+            <div>
+              <div class="matrix-title">Eisenhower 4-Quarters Priority Matrix</div>
+              <div class="matrix-desc">Drag and drop tasks between quadrants to prioritize. Each quadrant features
+                distinctive Pantone color styling.</div>
+            </div>
+            <button class="btn-primary" onclick="app.openCreateModal()">+ Add Priority Task</button>
+          </div>
+
+          <div class="matrix-grid">
+            <!-- Q1: Urgent & Important -->
+            <div class="quadrant-card quadrant-q1" data-priority="Q1" ondragover="app.handleDragOver(event)"
+              ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropPriority(event, 'Q1')">
+              <div class="quadrant-header">
+                <div>
+                  <span class="quadrant-badge">Q1 · Do First</span>
+                  <h3 class="quadrant-action-title">Urgent & Important</h3>
+                  <span class="quadrant-subtitle">Critical deadlines & crisis tasks</span>
+                </div>
+                <span class="col-count" id="count-q1">0</span>
+              </div>
+              <div class="quadrant-tasks" id="tasks-q1"></div>
+            </div>
+
+            <!-- Q2: Not Urgent & Important -->
+            <div class="quadrant-card quadrant-q2" data-priority="Q2" ondragover="app.handleDragOver(event)"
+              ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropPriority(event, 'Q2')">
+              <div class="quadrant-header">
+                <div>
+                  <span class="quadrant-badge">Q2 · Schedule</span>
+                  <h3 class="quadrant-action-title">Not Urgent & Important</h3>
+                  <span class="quadrant-subtitle">Strategic planning & high-impact goals</span>
+                </div>
+                <span class="col-count" id="count-q2">0</span>
+              </div>
+              <div class="quadrant-tasks" id="tasks-q2"></div>
+            </div>
+
+            <!-- Q3: Urgent & Not Important -->
+            <div class="quadrant-card quadrant-q3" data-priority="Q3" ondragover="app.handleDragOver(event)"
+              ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropPriority(event, 'Q3')">
+              <div class="quadrant-header">
+                <div>
+                  <span class="quadrant-badge">Q3 · Delegate</span>
+                  <h3 class="quadrant-action-title">Urgent & Not Important</h3>
+                  <span class="quadrant-subtitle">Interruptions & routine requests</span>
+                </div>
+                <span class="col-count" id="count-q3">0</span>
+              </div>
+              <div class="quadrant-tasks" id="tasks-q3"></div>
+            </div>
+
+            <!-- Q4: Not Urgent & Not Important -->
+            <div class="quadrant-card quadrant-q4" data-priority="Q4" ondragover="app.handleDragOver(event)"
+              ondragleave="app.handleDragLeave(event)" ondrop="app.handleDropPriority(event, 'Q4')">
+              <div class="quadrant-header">
+                <div>
+                  <span class="quadrant-badge">Q4 · Eliminate</span>
+                  <h3 class="quadrant-action-title">Not Urgent & Not Important</h3>
+                  <span class="quadrant-subtitle">Time wasters & trivial chores</span>
+                </div>
+                <span class="col-count" id="count-q4">0</span>
+              </div>
+              <div class="quadrant-tasks" id="tasks-q4"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DYNAMIC PROJECTS (GROUPED BY LABEL) -->
+      <section id="view-projects" class="view-panel">
+        <!-- High-level Metric Cards -->
+        <div class="projects-summary-header">
+          <div class="metric-card">
+            <div>
+              <div class="metric-label">Active Projects</div>
+              <div class="metric-value" id="metric-total-projects">0</div>
+            </div>
+            <div class="metric-icon-wrap" style="background: #E8F0FE; color: var(--pantone-classic-blue);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div>
+              <div class="metric-label">Overall Completion</div>
+              <div class="metric-value" id="metric-completion-rate">0%</div>
+            </div>
+            <div class="metric-icon-wrap" style="background: #D4EDDA; color: var(--pantone-mint);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div>
+              <div class="metric-label">Tasks In Progress</div>
+              <div class="metric-value" id="metric-in-progress">0</div>
+            </div>
+            <div class="metric-icon-wrap" style="background: #FFF3CD; color: #856404;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div>
+              <div class="metric-label">Late / Attention</div>
+              <div class="metric-value" id="metric-late-count" style="color: var(--status-late);">0</div>
+            </div>
+            <div class="metric-icon-wrap" style="background: #F8D7DA; color: var(--status-late);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Projects Grouped Cards -->
+        <div class="projects-grid" id="projects-container"></div>
+      </section>
+
+      <!-- VIEW 4: ALL TASKS LIST / TABLE -->
+      <section id="view-list" class="view-panel">
+        <div class="list-wrapper">
+          <div class="table-responsive">
+            <table class="apple-table">
+              <thead>
+                <tr>
+                  <th style="width: 32%;">Task</th>
+                  <th style="width: 16%;">Project / Label</th>
+                  <th style="width: 14%;">Priority</th>
+                  <th style="width: 14%;">Status</th>
+                  <th style="width: 14%;">Due Date ↑</th>
+                  <th style="width: 10%;">Countdown</th>
+                </tr>
+              </thead>
+              <tbody id="table-tasks-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: YEARLY GOALS -->
+      <section id="view-goals" class="view-panel">
+
+        <!-- Hero Header -->
+        <div class="goals-hero" id="goalsHero">
+          <div class="goals-hero-ring">
+            <svg class="goals-ring-svg" viewBox="0 0 110 110">
+              <circle class="goals-ring-bg" cx="55" cy="55" r="46" />
+              <circle class="goals-ring-fill" id="goalsRingFill" cx="55" cy="55" r="46" stroke-dasharray="289.03"
+                stroke-dashoffset="289.03" />
+            </svg>
+            <div class="goals-ring-center">
+              <div class="goals-ring-pct" id="goalsRingPct">0%</div>
+              <div class="goals-ring-label">Done</div>
+            </div>
+          </div>
+
+          <div class="goals-hero-info">
+            <div class="goals-hero-year" id="goalsHeroYear">2026 · Annual Vision</div>
+            <div class="goals-hero-title">Your Yearly Goals</div>
+            <div class="goals-hero-stats">
+              <div class="goals-hero-stat">
+                <span class="goals-hero-stat-value" id="goalsStatTotal">0</span>
+                <span class="goals-hero-stat-label">Total Goals</span>
+              </div>
+              <div class="goals-hero-stat">
+                <span class="goals-hero-stat-value" id="goalsStatCompleted">0</span>
+                <span class="goals-hero-stat-label">Completed</span>
+              </div>
+              <div class="goals-hero-stat">
+                <span class="goals-hero-stat-value" id="goalsStatInProgress">0</span>
+                <span class="goals-hero-stat-label">In Progress</span>
+              </div>
+              <div class="goals-hero-stat">
+                <span class="goals-hero-stat-value" id="goalsStatMilestones">0</span>
+                <span class="goals-hero-stat-label">Milestones Hit</span>
+              </div>
+            </div>
+            <div class="goals-hero-year-bar-wrap">
+              <div class="goals-hero-year-bar-label">
+                <span>Year Progress</span>
+                <span id="goalsYearPctLabel">0%</span>
+              </div>
+              <div class="goals-hero-year-bar-bg">
+                <div class="goals-hero-year-bar-fill" id="goalsYearBarFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="goals-hero-actions">
+            <button class="btn-goals-add" onclick="app.openGoalModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Add New Goal
+            </button>
+          </div>
+        </div>
+
+        <!-- Goals Search & Filter Bar -->
+        <div class="goals-toolbar" id="goalsToolbar">
+          <div class="goals-search-wrap">
+            <svg class="goals-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="goalsSearchInput" class="goals-search-input"
+              placeholder="Search goals by title, description…" oninput="app.onGoalsSearch(this.value)">
+            <button class="goals-search-clear" id="goalsSearchClear" onclick="app.clearGoalsSearch()"
+              style="display:none;" title="Clear search">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="goals-sort-wrap">
+            <select id="goalsSortSelect" class="goals-sort-select" onchange="app.onGoalsSortChange(this.value)">
+              <option value="default">Sort: Default</option>
+              <option value="deadline_asc">Deadline ↑</option>
+              <option value="deadline_desc">Deadline ↓</option>
+              <option value="progress_desc">Progress ↓</option>
+              <option value="progress_asc">Progress ↑</option>
+              <option value="title_asc">Title A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Category Filter Bar -->
+        <div class="goals-category-bar" id="goalsCategoryBar">
+          <button class="goals-cat-tab active" data-cat="" onclick="app.filterGoalsByCategory('')">All</button>
+          <button class="goals-cat-tab" data-cat="Health" onclick="app.filterGoalsByCategory('Health')">🏃
+            Health</button>
+          <button class="goals-cat-tab" data-cat="Career" onclick="app.filterGoalsByCategory('Career')">💼
+            Career</button>
+          <button class="goals-cat-tab" data-cat="Finance" onclick="app.filterGoalsByCategory('Finance')">💰
+            Finance</button>
+          <button class="goals-cat-tab" data-cat="Learning" onclick="app.filterGoalsByCategory('Learning')">📚
+            Learning</button>
+          <button class="goals-cat-tab" data-cat="Personal" onclick="app.filterGoalsByCategory('Personal')">🌱
+            Personal</button>
+          <button class="goals-cat-tab" data-cat="Relationships" onclick="app.filterGoalsByCategory('Relationships')">❤️
+            Relationships</button>
+          <button class="goals-cat-tab" data-cat="Other" onclick="app.filterGoalsByCategory('Other')">✨ Other</button>
+        </div>
+
+        <!-- Goals Grid -->
+        <div class="goals-grid" id="goalsGrid"></div>
+
+      </section>
+
+      <!-- VIEW 6: NOTES -->
+      <section id="view-notes" class="view-panel">
+        <div class="notes-app">
+          <aside class="notes-rail">
+            <div class="notes-rail-search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="notesSearchInput" placeholder="Search notes"
+                oninput="app.onNotesSearch(this.value)">
+            </div>
+            <div class="notes-folders" id="notesFolders"></div>
+            <div class="notes-list" id="notesList"></div>
+          </aside>
+
+          <div class="notes-editor-pane empty-state" id="notesEditorPane">
+            <div class="notes-drop-hint">Drop image to attach</div>
+            <div class="notes-empty-hero" id="notesEmptyHero">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#C7C7CC" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <h2>Notes</h2>
+              <p>Capture ideas, bookmarks, images, and links to tasks — without due dates or priority.</p>
+              <button class="btn-primary" style="margin-top:16px;" onclick="app.createNote()">New Note</button>
+            </div>
+
+            <div id="notesEditor" style="display:none;flex:1;flex-direction:column;min-height:0;">
+              <div class="notes-toolbar">
+                <select class="notes-size-select" id="noteFontSize" onchange="app.noteSetFontSize(this.value)"
+                  title="Text size">
+                  <option value="3">Body</option>
+                  <option value="2">Small</option>
+                  <option value="5">Large</option>
+                  <option value="7">Title</option>
+                </select>
+                <div class="rte-sep"></div>
+                <button type="button" class="rte-btn" id="noteB" title="Bold"
+                  onclick="app.noteCmd('bold')"><b>B</b></button>
+                <button type="button" class="rte-btn" id="noteI" title="Italic"
+                  onclick="app.noteCmd('italic')"><i>I</i></button>
+                <button type="button" class="rte-btn" id="noteU" title="Underline"
+                  onclick="app.noteCmd('underline')"><u>U</u></button>
+                <div class="rte-sep"></div>
+                <button type="button" class="notes-color-dot" data-color="#1D1D1F" style="background:#1D1D1F;"
+                  onclick="app.noteSetColor('#1D1D1F')" title="Black"></button>
+                <button type="button" class="notes-color-dot" data-color="#0071e3" style="background:#0071e3;"
+                  onclick="app.noteSetColor('#0071e3')" title="Blue"></button>
+                <button type="button" class="notes-color-dot" data-color="#E63946" style="background:#E63946;"
+                  onclick="app.noteSetColor('#E63946')" title="Red"></button>
+                <button type="button" class="notes-color-dot" data-color="#009B77" style="background:#009B77;"
+                  onclick="app.noteSetColor('#009B77')" title="Green"></button>
+                <button type="button" class="notes-color-dot" data-color="#C7A000" style="background:#C7A000;"
+                  onclick="app.noteSetColor('#C7A000')" title="Gold"></button>
+                <button type="button" class="notes-color-dot" data-color="#5F4B8B" style="background:#5F4B8B;"
+                  onclick="app.noteSetColor('#5F4B8B')" title="Violet"></button>
+                <div class="rte-sep"></div>
+                <button type="button" class="rte-btn" title="Bulleted list"
+                  onclick="app.noteCmd('insertUnorderedList')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <circle cx="4" cy="6" r="1" fill="currentColor" />
+                    <circle cx="4" cy="12" r="1" fill="currentColor" />
+                    <circle cx="4" cy="18" r="1" fill="currentColor" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Numbered list" onclick="app.noteCmd('insertOrderedList')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="10" y1="6" x2="21" y2="6" />
+                    <line x1="10" y1="12" x2="21" y2="12" />
+                    <line x1="10" y1="18" x2="21" y2="18" /><text x="2" y="8" font-size="8" fill="currentColor"
+                      stroke="none">1</text>
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Insert link" onclick="app.noteOpenLinkPrompt()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Link a task" onclick="app.noteToggleTaskPicker(event)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                    <path d="M14 17h3m0 0h3m-3 0v-3m0 3v3" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Link another note"
+                  onclick="app.noteToggleNotePicker(event)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Insert image"
+                  onclick="document.getElementById('noteImageInput').click()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                </button>
+                <input type="file" id="noteImageInput" accept="image/*" hidden
+                  onchange="app.noteHandleImageFile(event)">
+
+                <div class="notes-toolbar-spacer"></div>
+                <select class="notes-folder-select" id="noteFolderSelect" onchange="app.noteChangeFolder(this.value)"
+                  title="Folder"></select>
+                <button type="button" class="notes-icon-action" id="notePinBtn" title="Pin"
+                  onclick="app.toggleNotePin()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 17v5" />
+                    <path
+                      d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 7.89 17h8.22a2 2 0 0 0 1.78-3.55l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1z" />
+                  </svg>
+                </button>
+                <button type="button" class="notes-icon-action" id="noteBookmarkFlagBtn"
+                  title="Mark as bookmark collection" onclick="app.toggleNoteBookmarkFlag()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                  </svg>
+                </button>
+                <button type="button" class="notes-icon-action danger" id="noteTrashBtn"
+                  title="Move to Recently Deleted" onclick="app.trashCurrentNote()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                  </svg>
+                </button>
+              </div>
+
+              <input type="text" class="notes-title" id="noteTitleInput" placeholder="Title" maxlength="180"
+                oninput="app.onNoteEditorChange()">
+              <div class="notes-updated" id="noteUpdatedLabel"></div>
+
+              <div class="notes-bookmarks">
+                <div class="notes-bookmark-add">
+                  <input type="url" id="noteBookmarkUrl" placeholder="Paste a bookmark URL and press Enter"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();app.addNoteBookmark();}">
+                  <button type="button" class="btn-secondary" style="height:34px;padding:0 12px;font-size:12px;"
+                    onclick="app.addNoteBookmark()">Add link</button>
+                </div>
+                <div class="notes-bookmark-cards" id="noteBookmarkCards"></div>
+              </div>
+
+              <div class="notes-body" id="noteBodyEditor" contenteditable="true"
+                data-placeholder="Start writing… paste images, drop files, or link a task."
+                oninput="app.onNoteEditorChange()" onkeydown="app.noteHandleKeydown(event)"
+                onmouseup="app.noteUpdateToolbarState()" onkeyup="app.noteUpdateToolbarState()"></div>
+
+              <div class="notes-autosave" id="noteAutosaveLabel"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: PROJECTS (P2 - full project management) -->
+      <section id="view-p2projects" class="view-panel">
+        <div class="projects-header">
+          <div>
+            <div class="projects-title">Projects</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Manage your projects and track
+              progress</div>
+          </div>
+          <button class="btn-primary" onclick="app.openP2ProjectModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New Project
+          </button>
+        </div>
+
+        <div class="p2-project-grid" id="p2ProjectGrid"></div>
+
+        <div class="p2-archived-section" id="p2ArchivedSection" style="display:none;">
+          <button class="p2-archived-toggle" onclick="app.toggleP2Archived()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              id="p2ArchivedChevron">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            <span id="p2ArchivedLabel">Archived (0)</span>
+          </button>
+          <div class="p2-archived-grid" id="p2ArchivedGrid"></div>
+        </div>
+
+        <!-- Project detail panel (NotebookLM-style Mindmap) -->
+        <div class="p2-detail-panel" id="p2DetailPanel">
+          <div class="p2-mindmap-topbar">
+            <div class="p2-topbar-row1">
+              <div class="p2-mindmap-topbar-left">
+                <button type="button" class="p2-detail-back" onclick="app.closeP2Detail()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  Projects
+                </button>
+                <div style="min-width:0;">
+                  <div class="p2-detail-title" id="p2DetailTitle"></div>
+                  <div class="p2-detail-desc" id="p2DetailDesc"></div>
+                </div>
+              </div>
+              <div class="p2-mindmap-actions" style="flex-shrink:0;">
+                <div class="p2-seg-group" id="p2ViewModeSwitcher">
+                  <button type="button" class="p2-seg-btn active" data-p2mode="mindmap" onclick="app.setP2DetailMode('mindmap')" style="display:inline-flex;align-items:center;gap:5px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M8.5 11L15.5 7M8.5 13L15.5 17"></path></svg>
+                    Mindmap
+                  </button>
+                  <button type="button" class="p2-seg-btn" data-p2mode="gantt" onclick="app.setP2DetailMode('gantt')" style="display:inline-flex;align-items:center;gap:5px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="15" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="5" y1="18" x2="17" y2="18"></line></svg>
+                    Gantt
+                  </button>
+                </div>
+                <button type="button" class="btn-sm btn-secondary" onclick="app.openP2EditProject()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                  Edit Project
+                </button>
+                <button type="button" class="btn-sm btn-primary" onclick="app.openP2AddTask()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  Add Task
+                </button>
+              </div>
+            </div>
+
+            <div class="p2-topbar-row2">
+              <div class="p2-toolbar-left">
+                <div class="p2-seg-group">
+                  <button type="button" class="p2-seg-btn" onclick="app.expandAllP2Branches()" style="display:inline-flex;align-items:center;gap:4px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
+                    Expand All
+                  </button>
+                  <button type="button" class="p2-seg-btn" onclick="app.collapseAllP2Branches()" style="display:inline-flex;align-items:center;gap:4px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 20 12 15 17 20"></polyline><polyline points="7 4 12 9 17 4"></polyline></svg>
+                    Collapse All
+                  </button>
+                </div>
+
+                <div class="p2-assignee-wrap">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  <select id="p2AssigneeFilter" onchange="app.setP2AssigneeFilter(this.value)">
+                    <option value="">All Assignees</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="p2-toolbar-right" id="p2GanttControlsGroup" style="display:none;">
+                <div class="p2-seg-group" id="p2GanttScaleSwitcher">
+                  <button type="button" class="p2-seg-btn active" data-scale="day" onclick="app.setP2GanttScale('day')">Day</button>
+                  <button type="button" class="p2-seg-btn" data-scale="week" onclick="app.setP2GanttScale('week')">Week</button>
+                  <button type="button" class="p2-seg-btn" data-scale="month" onclick="app.setP2GanttScale('month')">Month</button>
+                </div>
+
+                <button type="button" class="btn-sm btn-secondary" onclick="app.openHolidaysModal()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  Holidays
+                </button>
+
+                <div class="p2-dropdown-wrap">
+                  <button type="button" class="btn-sm btn-secondary" id="p2BaselineMenuBtn" onclick="app.toggleP2BaselineMenu(event)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                    <span>Baseline</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="p2-dropdown-menu" id="p2BaselineMenu">
+                    <button type="button" class="p2-dropdown-item" id="p2SetBaselineBtn" onclick="app.closeP2BaselineMenu();app.captureP2Baseline()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                      <span id="p2SetBaselineLabel">Set Baseline</span>
+                    </button>
+                    <button type="button" class="p2-dropdown-item" id="p2ShowBaselineBtn" style="display:none;" onclick="app.closeP2BaselineMenu();app.toggleP2BaselineOverlay()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                      <span id="p2ShowBaselineLabel">Overlay: ON</span>
+                    </button>
+                    <button type="button" class="p2-dropdown-item danger" id="p2ClearBaselineBtn" style="display:none;" onclick="app.closeP2BaselineMenu();app.clearP2Baseline()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                      <span>Reset Baseline</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="p2-dropdown-wrap">
+                  <button type="button" class="btn-sm btn-secondary" id="p2ExportMenuBtn" onclick="app.toggleP2ExportMenu(event)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Export</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="p2-dropdown-menu" id="p2ExportMenu">
+                    <button type="button" class="p2-dropdown-item" onclick="app.closeP2ExportMenu();app.exportGanttPNG()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                      <span>Export Image (PNG)</span>
+                    </button>
+                    <button type="button" class="p2-dropdown-item" onclick="app.closeP2ExportMenu();app.exportGanttPDF()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                      <span>Export PDF</span>
+                    </button>
+                    <button type="button" class="p2-dropdown-item" onclick="app.closeP2ExportMenu();app.exportGanttExcel()">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                      <span>Export Excel (.xlsx)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-viewport" id="p2MindmapViewport">
+            <div class="mm-stage" id="p2MindmapStage">
+              <svg class="mm-svg" id="p2MindmapSvg"></svg>
+              <div class="mm-tree-root" id="p2TaskTree"></div>
+            </div>
+            <div class="mm-zoom-bar">
+              <button type="button" onclick="app.zoomP2Mindmap(-0.1)" title="Zoom out">−</button>
+              <button type="button" id="p2ZoomLabel" onclick="app.resetP2MindmapZoom()" title="Reset zoom">100%</button>
+              <button type="button" onclick="app.zoomP2Mindmap(0.1)" title="Zoom in">+</button>
+            </div>
+          </div>
+
+          <div class="p2-baseline-summary" id="p2BaselineSummary"></div>
+
+          <div class="gantt-viewport" id="p2GanttViewport" style="display:none;"></div>
+        </div>
+      </section>
+
+    </main>
+
+  </div><!-- end .app-body -->
+
+  <div class="rte-link-prompt" id="noteLinkPrompt">
+    <div
+      style="font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">
+      Insert Link</div>
+    <input type="text" id="noteLinkText" placeholder="Link text (optional)">
+    <input type="url" id="noteLinkUrl" placeholder="https://...">
+    <div class="rte-link-prompt-row">
+      <button type="button" class="btn-sm" onclick="app.noteCancelLink()"
+        style="font-size:12px;padding:5px 12px;">Cancel</button>
+      <button type="button" class="btn-primary btn-sm" onclick="app.noteInsertLink()"
+        style="font-size:12px;padding:5px 12px;">Insert</button>
+    </div>
+  </div>
+
+  <div class="task-link-picker-dropdown" id="noteTaskPickerDropdown">
+    <input type="text" class="task-link-search" id="noteTaskPickerSearch" placeholder="Search tasks..."
+      oninput="app.noteFilterTaskPicker(this.value)">
+    <div id="noteTaskPickerList"></div>
+  </div>
+
+  <div class="task-link-picker-dropdown" id="noteNotePickerDropdown">
+    <input type="text" class="task-link-search" id="noteNotePickerSearch" placeholder="Search notes..."
+      oninput="app.noteFilterNotePicker(this.value)">
+    <div id="noteNotePickerList"></div>
+  </div>
+
+  <!-- =========================================================
+       TASK DETAIL / EDIT / CREATE MODAL SHEET
+       ========================================================= -->
+  <div class="modal-overlay" id="taskModal" onclick="app.handleModalBackdropClick(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Task Details</h2>
+        <span id="draftRestoredBadge"
+          style="display:none;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#457B9D;background:rgba(69,123,157,0.10);border:1px solid rgba(69,123,157,0.22);border-radius:99px;padding:3px 10px;letter-spacing:0.02em;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 2v6m0 0l3-3m-3 3l-3-3" />
+            <path d="M3 12a9 9 0 0 0 15.36 6.36" />
+            <path d="M21 12a9 9 0 0 0-15.36-6.36" />
+          </svg>
+          Draft restored
+        </span>
+        <button class="modal-close-btn" onclick="app.closeModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="taskForm" onsubmit="app.handleSaveTask(event)">
+        <input type="hidden" id="taskId">
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Task Name</label>
+            <input type="text" id="taskTitle" class="form-input" placeholder="e.g., Redesign Mobile Navigation Bar"
+              required>
+          </div>
+
+          <div class="form-group">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+              <label class="form-label" style="margin-bottom: 0;">Description &amp; Notes</label>
+              <button type="button" class="img-attach-btn" id="imgAttachBtn"
+                onclick="document.getElementById('taskImageFileInput').click()"
+                title="Attach images (also: drag-drop or paste Ctrl+V)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                <span id="imgAttachLabel">Add image</span>
+                <span id="modalImgCountBadge" class="img-attach-count" style="display: none;">0</span>
+              </button>
+              <input type="file" id="taskImageFileInput" accept="image/*" multiple style="display: none;"
+                onchange="app.handleImageFilesUpload(event)">
+            </div>
+
+            <!-- Rich Text Editor -->
+            <div class="rte-wrapper" id="imgUploadZone" ondragenter="event.preventDefault()"
+              ondragover="event.preventDefault()"
+              ondrop="event.preventDefault(); [...(event.dataTransfer?.files||[])].filter(f=>f.type.startsWith('image/')).forEach(f=>app.processAndAddImageFile(f))">
+
+              <!-- Toolbar -->
+              <div class="rte-toolbar" id="rteToolbar">
+                <!-- Text formatting -->
+                <button type="button" class="rte-btn" id="rteB" title="Bold (Ctrl+B)" onclick="app.rteCmd('bold')">
+                  <strong>B</strong>
+                </button>
+                <button type="button" class="rte-btn" id="rteI" title="Italic (Ctrl+I)" onclick="app.rteCmd('italic')">
+                  <em>I</em>
+                </button>
+                <button type="button" class="rte-btn" id="rteU" title="Underline (Ctrl+U)"
+                  onclick="app.rteCmd('underline')">
+                  <u>U</u>
+                </button>
+
+                <div class="rte-sep"></div>
+
+                <!-- Lists -->
+                <button type="button" class="rte-btn" id="rteUL" title="Bullet list"
+                  onclick="app.rteCmd('insertUnorderedList')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="9" y1="6" x2="20" y2="6" />
+                    <line x1="9" y1="12" x2="20" y2="12" />
+                    <line x1="9" y1="18" x2="20" y2="18" />
+                    <circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" id="rteOL" title="Numbered list"
+                  onclick="app.rteCmd('insertOrderedList')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="10" y1="6" x2="21" y2="6" />
+                    <line x1="10" y1="12" x2="21" y2="12" />
+                    <line x1="10" y1="18" x2="21" y2="18" />
+                    <path d="M4 6h1v4" stroke-linecap="round" />
+                    <path d="M4 10h2" stroke-linecap="round" />
+                    <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-linecap="round" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Indent (sub-list)" onclick="app.rteCmd('indent')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="3" y1="8" x2="21" y2="8" />
+                    <line x1="3" y1="16" x2="21" y2="16" />
+                    <polyline points="9 12 13 8 9 4" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Outdent" onclick="app.rteCmd('outdent')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="3" y1="8" x2="21" y2="8" />
+                    <line x1="3" y1="16" x2="21" y2="16" />
+                    <polyline points="9 4 5 8 9 12" />
+                  </svg>
+                </button>
+
+                <div class="rte-sep"></div>
+
+                <!-- Hyperlink -->
+                <button type="button" class="rte-btn" id="rteLinkBtn" title="Insert hyperlink"
+                  onclick="app.rteOpenLinkPrompt()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </button>
+
+                <!-- Task link picker -->
+                <div class="task-link-picker" id="taskLinkPickerWrap">
+                  <button type="button" class="rte-btn" id="rteTaskLinkBtn" title="Link to another task"
+                    onclick="app.rteToggleTaskPicker(event)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.2">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 17h3m0 0h3m-3 0v-3m0 3v3" />
+                    </svg>
+                  </button>
+                  <div class="task-link-picker-dropdown" id="taskLinkPickerDropdown">
+                    <input type="text" class="task-link-search" id="taskLinkSearch" placeholder="Search tasks..."
+                      oninput="app.rteFilterTaskPicker(this.value)">
+                    <div id="taskLinkOptionsList"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Editor area -->
+              <div id="taskDescription" class="rte-editor" contenteditable="true"
+                data-placeholder="Add context, subtasks, notes, or checklist..." oninput="app.saveFormDraft()"
+                onkeydown="app.rteHandleKeydown(event)" onmouseup="app.rteUpdateToolbarState()"
+                onkeyup="app.rteUpdateToolbarState()">
+              </div>
+            </div>
+
+            <div class="modal-images-grid" id="modalImagesGrid"></div>
+          </div>
+
+          <!-- Hyperlink prompt popover (appended to body on use) -->
+          <div class="rte-link-prompt" id="rteLinkPrompt">
+            <div
+              style="font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">
+              Insert Link</div>
+            <input type="text" id="rteLinkText" placeholder="Link text (optional)">
+            <input type="url" id="rteLinkUrl" placeholder="https://...">
+            <div class="rte-link-prompt-row">
+              <button type="button" class="btn-sm" onclick="app.rteCancelLink()"
+                style="font-size:12px;padding:5px 12px;">Cancel</button>
+              <button type="button" class="btn-primary btn-sm" onclick="app.rteInsertLink()"
+                style="font-size:12px;padding:5px 12px;">Insert</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Due Date</label>
+              <input type="date" id="taskDueDate" class="form-input" required
+                oninput="app.validateTaskDates();app.checkTaskProjectDeadlineWarning()" onchange="app.validateTaskDates();app.checkTaskProjectDeadlineWarning()">
+              <div id="taskDueDateWarning"
+                style="display:none;margin-top:6px;padding:7px 10px;border-radius:8px;background:#FFEBEB;border:1px solid #FFCDD2;color:#C62828;font-size:11.5px;font-weight:600;">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Status (5 Stages)</label>
+              <select id="taskStatus" class="form-select" required>
+                <option value="To do">To do</option>
+                <option value="Inprogress">Inprogress</option>
+                <option value="Late">Late</option>
+                <option value="ReadytoDeploy">Monitor</option>
+                <option value="Done">Done</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Priority (4 Quarters Matrix)</label>
+              <select id="taskPriority" class="form-select" required>
+                <option value="Q1">Q1: Urgent & Important (Do First)</option>
+                <option value="Q2" selected>Q2: Not Urgent & Important (Schedule)</option>
+                <option value="Q3">Q3: Urgent & Not Important (Delegate)</option>
+                <option value="Q4">Q4: Not Urgent & Not Important (Eliminate)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Label Tag</label>
+              <!-- HTML5 Datalist for automatic suggestions + free manual typing -->
+              <input type="text" id="taskLabel" list="projectTagSuggestions" class="form-input"
+                placeholder="Optional label (defaults to General)" oninput="app.handleLabelInput(this.value)">
+              <datalist id="projectTagSuggestions"></datalist>
+
+              <!-- Quick Suggested Project Tag Chips -->
+              <div class="tag-suggestions-row" id="tagSuggestionsContainer"></div>
+            </div>
+          </div>
+
+          <!-- Pantone Color Picker for Label -->
+          <div class="form-group">
+            <label class="form-label">Pantone Color Palette Theme</label>
+            <input type="hidden" id="taskLabelColor" value="#0071e3">
+            <div class="color-swatches" id="colorSwatches"></div>
+          </div>
+
+          <!-- ═══════════════════════════════════════════════════
+               RECURRING TASK SETTINGS
+               ═══════════════════════════════════════════════════ -->
+          <div class="form-group">
+            <div class="recurring-section" id="recurringSection">
+              <!-- Toggle header -->
+              <label class="recurring-toggle-row" for="recurringEnabled">
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    style="color:#0071e3;">
+                    <path d="M12 2v6m0 0l3-3m-3 3l-3-3" />
+                    <path d="M3 12a9 9 0 0 0 15.36 6.36" />
+                    <path d="M21 12a9 9 0 0 0-15.36-6.36" />
+                  </svg>
+                  <span class="form-label" style="margin:0;">Recurring Task</span>
+                </span>
+                <span style="font-size:11px;color:var(--text-tertiary);flex:1;margin-left:4px;">Auto-creates at each
+                  cycle</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="recurringEnabled" onchange="app.handleRecurringToggle(this.checked)">
+                  <span class="toggle-slider"></span>
+                </label>
+              </label>
+
+              <!-- Collapsible fields -->
+              <div class="recurring-fields" id="recurringFields">
+                <!-- Cycle type -->
+                <div>
+                  <div class="form-label" style="margin-bottom:8px;">Repeat Cycle</div>
+                  <div class="recurring-cycle-grid" id="cycleBtnGroup">
+                    <button type="button" class="cycle-btn" data-cycle="daily"
+                      onclick="app.selectCycle('daily')">Daily</button>
+                    <button type="button" class="cycle-btn active" data-cycle="weekly"
+                      onclick="app.selectCycle('weekly')">Weekly</button>
+                    <button type="button" class="cycle-btn" data-cycle="biweekly"
+                      onclick="app.selectCycle('biweekly')">Bi-Weekly</button>
+                    <button type="button" class="cycle-btn" data-cycle="monthly"
+                      onclick="app.selectCycle('monthly')">Monthly</button>
+                    <button type="button" class="cycle-btn" data-cycle="quarterly"
+                      onclick="app.selectCycle('quarterly')">Quarterly</button>
+                    <button type="button" class="cycle-btn" data-cycle="yearly"
+                      onclick="app.selectCycle('yearly')">Yearly</button>
+                  </div>
+                  <input type="hidden" id="recurringCycle" value="weekly">
+                </div>
+
+                <!-- Day selector (context-sensitive) -->
+                <div id="recurringDayWrap">
+                  <!-- Rendered dynamically by JS -->
+                </div>
+
+                <!-- Preview -->
+                <div class="recurring-preview" id="recurringPreview">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 2v6m0 0l3-3m-3 3l-3-3" />
+                    <path d="M3 12a9 9 0 0 0 15.36 6.36" />
+                    <path d="M21 12a9 9 0 0 0-15.36-6.36" />
+                  </svg>
+                  <span id="recurringPreviewText">Next occurrence: —</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Google Calendar Sync Row (Basic Segment) -->
+          <div class="form-group" id="taskGcalRow" style="margin-top: 4px;">
+            <div
+              style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-subtle);">
+              <label
+                style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-primary);margin:0;">
+                <input type="checkbox" id="taskSyncGcal"
+                  style="width:16px;height:16px;accent-color:var(--pantone-classic-blue);cursor:pointer;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--pantone-classic-blue)"
+                  stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Add to Google Calendar</span>
+              </label>
+              <span id="taskGcalStatusText" style="font-size:11.5px;color:var(--text-secondary);"></span>
+            </div>
+          </div>
+
+          <!-- Project Segment (Collapsible: hidden in Task view, open in Project view) -->
+          <div class="form-group" id="taskProjectSegment">
+            <div class="project-segment-box">
+              <button type="button" class="project-segment-header" id="btnToggleProjectSegment" onclick="app.toggleProjectSegment()">
+                <span style="display:inline-flex;align-items:center;gap:7px;">
+                  <svg id="projectSegmentChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  <span class="form-label" style="margin:0;">Project &amp; Planning Details</span>
+                </span>
+                <span style="font-size:11px;color:var(--text-tertiary);">Start date, Parent, Dependencies, Criteria</span>
+              </button>
+              <div class="project-segment-body" id="taskProjectSegmentBody" style="display:none;">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Project</label>
+                    <select id="taskProjectId" class="form-select" onchange="app.handleTaskProjectChange()">
+                      <option value="">— No Project —</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" id="taskStartDate" class="form-input" oninput="app.validateTaskDates()" onchange="app.validateTaskDates()">
+                    <div id="taskStartDateWarning" style="display:none;margin-top:6px;padding:7px 10px;border-radius:8px;background:#FFEBEB;border:1px solid #FFCDD2;color:#C62828;font-size:11.5px;font-weight:600;"></div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Parent Task (subtask of)</label>
+                    <select id="taskParentId" class="form-select">
+                      <option value="">— None (top-level) —</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Assignee</label>
+                    <input type="text" id="taskAssignee" list="assigneeSuggestions" class="form-input"
+                      placeholder="e.g. Alice, bob@gmail.com">
+                    <datalist id="assigneeSuggestions"></datalist>
+                  </div>
+                </div>
+                <div class="form-group" id="taskDepsGroup" style="position:relative;">
+                  <label class="form-label">Depends On</label>
+                  <div class="dep-chips-wrap" id="depsChipsWrap"
+                    onclick="document.getElementById('depsSearchInput').focus()">
+                    <input type="text" id="depsSearchInput" placeholder="Search tasks…"
+                      style="border:none;outline:none;background:none;font-size:12px;min-width:80px;flex:1;"
+                      oninput="app.filterDepsOptions(this.value)" onfocus="app.showDepsDropdown()"
+                      onblur="app.hideDepsDropdown()">
+                  </div>
+                  <div id="depsDropdown" class="task-link-picker-dropdown"></div>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Acceptance Criteria</label>
+                  <textarea id="taskAcceptanceCriteria" class="form-input" rows="3"
+                    placeholder="Define done criteria / checklist for this task..."
+                    style="resize:vertical;font-family:inherit;"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-danger" id="btnDeleteTask" style="display: none;"
+            onclick="app.handleArchiveTask()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="21 8 21 21 3 21 3 8"></polyline>
+              <rect x="1" y="3" width="22" height="5"></rect>
+              <line x1="10" y1="12" x2="14" y2="12"></line>
+            </svg>
+            <span>Archive Task</span>
+          </button>
+          <div style="display: flex; gap: 8px; margin-left: auto;">
+            <button type="button" class="btn-secondary" onclick="app.closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="btnSaveTask">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ARCHIVED TASKS MODAL SHEET (HIDDEN RECOVERY LIST)
+       ========================================================= -->
+  <div class="modal-overlay" id="archiveModal" onclick="app.handleArchiveModalBackdropClick(event)">
+    <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+          </svg>
+          <h2 class="modal-title">Archived Tasks</h2>
+        </div>
+        <button class="modal-close-btn" onclick="app.closeArchiveModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-size: 13px; color: var(--text-secondary);">
+          Deleted tasks and Done tasks completed more than 3 days ago are safely archived here. You can restore them
+          anytime or delete them permanently.
+        </p>
+        <div class="archived-list" id="archivedListContainer"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="app.handleRestoreAllArchived()" id="btnRestoreAll">Restore
+          All</button>
+        <button type="button" class="btn-secondary" onclick="app.closeArchiveModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       USER PROFILE & PRIVATE DATA SHEET MODAL
+       ========================================================= -->
+
+  <div class="modal-overlay" id="profileModal" onclick="app.handleProfileModalBackdropClick(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <h2 class="modal-title">Supabase User Profile</h2>
+        </div>
+        <button class="modal-close-btn" onclick="app.closeProfileModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-size: 13px; color: var(--text-secondary);">
+          Your account is authenticated via Supabase. All data is cryptographically isolated so no other account can
+          access your tasks, goals, or notes.
+        </p>
+
+        <div class="profile-card-box">
+          <div class="profile-info-row">
+            <span class="profile-info-label">Signed-in Account:</span>
+            <span class="profile-info-value" id="modalUserEmail">user@example.com</span>
+            <span id="modalSheetName" style="display:none"></span>
+          </div>
+
+          <div class="profile-info-row">
+            <span class="profile-info-label">User ID (UUID):</span>
+            <span class="profile-info-value" id="modalUserId"
+              style="color: var(--pantone-classic-blue); font-family: 'JetBrains Mono', monospace; font-size: 11px;">Loading...</span>
+          </div>
+
+          <div class="profile-info-row">
+            <span class="profile-info-label">Data Privacy:</span>
+            <span class="profile-info-value" style="color: var(--status-readytodeploy);">✓ PostgreSQL RLS
+              Enforced</span>
+          </div>
+        </div>
+
+        <!-- Per-user Google Calendar Integration -->
+        <div class="profile-card-box" style="margin-top: 14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--pantone-classic-blue)"
+                stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <strong style="font-size:13.5px;color:var(--text-primary);">Google Calendar</strong>
+            </div>
+            <label class="toggle-switch" title="Enable/Disable Google Calendar Connection">
+              <input type="checkbox" id="gcalConnectToggle"
+                onchange="window.gcalSync && window.gcalSync.handleToggleConnect(this.checked)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="profile-info-row" style="margin-bottom:6px;">
+            <span class="profile-info-label">Status:</span>
+            <span class="profile-info-value" id="gcalStatusBadge" style="color:var(--text-secondary);">Not
+              connected</span>
+          </div>
+
+          <div id="gcalConnectedDetails"
+            style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle);">
+            <label
+              style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--text-primary);cursor:pointer;">
+              <span>Auto-add tasks to Calendar on save</span>
+              <input type="checkbox" id="gcalAutoSyncToggle" checked
+                onchange="window.gcalSync && window.gcalSync.handleAutoSyncChange(this.checked)"
+                style="width:16px;height:16px;accent-color:var(--pantone-classic-blue);">
+            </label>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button type="button" class="btn-secondary"
+                style="flex:1;justify-content:center;font-size:12px;padding:6px 10px;"
+                onclick="window.gcalSync && window.gcalSync.connect(true)">
+                Reconnect Account
+              </button>
+              <button type="button" class="btn-secondary"
+                style="font-size:12px;padding:6px 10px;color:var(--status-late);"
+                onclick="window.gcalSync && window.gcalSync.disconnect()">
+                Disconnect
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workspace Preferences -->
+        <div class="profile-card-box" style="margin-top: 14px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--pantone-classic-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <strong style="font-size:13.5px;color:var(--text-primary);">Workspace Preferences</strong>
+          </div>
+
+          <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);margin-bottom:10px;">
+            <span style="font-size:12.5px;font-weight:600;">Dark Mode</span>
+            <input type="checkbox" id="prefDarkMode" style="width:16px;height:16px;accent-color:#0071e3;cursor:pointer;">
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Brand Badge Icon (next to Daily Management)</label>
+            <input type="text" id="prefBrandTag" class="form-input" placeholder="e.g. ⚔️, 🚀, PRO (empty = hide)" maxlength="12">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('prefBrandTag').value='⚔️'">⚔️</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('prefBrandTag').value='🚀'">🚀</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('prefBrandTag').value='🎯'">🎯</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('prefBrandTag').value='⚡'">⚡</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('prefBrandTag').value='✨'">✨</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('prefBrandTag').value=''">Hide</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Default View on Startup</label>
+            <select id="prefDefaultView" class="form-select">
+              <option value="kanban">Kanban</option>
+              <option value="p2projects">Projects</option>
+              <option value="matrix">Priority Matrix</option>
+              <option value="projects">Labels</option>
+              <option value="list">All Tasks</option>
+              <option value="goals">Yearly Goals</option>
+              <option value="notes">Notes</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Visible Navigation Views</label>
+            <div id="prefViewsList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="kanban" checked> Kanban</label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="p2projects" checked> Projects</label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="matrix"> Priority Matrix</label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="projects"> Labels</label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="list"> All Tasks</label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="goals"> Yearly Goals</label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" value="notes"> Notes</label>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" style="width:100%;justify-content:center;height:34px;font-size:12.5px;" onclick="app.savePreferencesForm(event)">Save Preferences</button>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button type="button" class="btn-secondary"
+            style="width: 100%; justify-content: center; color: var(--status-late); border-color: rgba(230, 57, 70, 0.3);"
+            onclick="handleSupabaseSignOut()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" style="margin-left: auto;"
+          onclick="app.closeProfileModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================
+       SUPABASE AUTHENTICATION MODAL (Strict Account Gate)
+       ========================================================= -->
+  <div class="modal-overlay" id="authModal" style="display:none; z-index: 9999;">
+    <div class="modal-sheet" style="max-width: 440px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--pantone-classic-blue)"
+            stroke-width="2.2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <h2 class="modal-title" id="authModalTitle">Sign In to Daily Mgmt</h2>
+        </div>
+        <button class="modal-close-btn" onclick="closeAuthModal()" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+          Secure cloud sync via Supabase. Every account can only view and edit their own private tasks, goals, and
+          notes.
+        </p>
+
+        <!-- Auth Tabs: Sign In / Sign Up -->
+        <div
+          style="display: flex; gap: 6px; background: var(--bg-subtle); padding: 4px; border-radius: 8px; margin-bottom: 16px;">
+          <button type="button" id="authTabSignIn" class="tab-btn active" style="flex:1; justify-content:center;"
+            onclick="switchAuthTab('signin')">Sign In</button>
+          <button type="button" id="authTabSignUp" class="tab-btn" style="flex:1; justify-content:center;"
+            onclick="switchAuthTab('signup')">Create Account</button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="authEmailInput" class="form-input" placeholder="name@example.com"
+              value="dinhkhoi9a2@gmail.com" required autofocus />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" id="authPasswordInput" class="form-input" placeholder="••••••••" required />
+          </div>
+
+          <div id="authAlert"
+            style="display:none; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.4;"></div>
+
+          <button type="submit" id="authSubmitBtn" class="btn-primary"
+            style="justify-content:center; height: 38px; margin-top: 4px;">
+            Sign In
+          </button>
+        </form>
+      </div>
+
+      <div class="modal-footer" style="justify-content: center;">
+        <span style="font-size: 12px; color: var(--text-secondary);">
+          🔒 Protected by PostgreSQL Row Level Security (RLS)
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       YEARLY GOAL MODAL
+       ========================================================= -->
+  <div class="modal-overlay" id="goalModal" onclick="app.handleGoalModalBackdrop(event)">
+    <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="6"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+          <h2 class="modal-title" id="goalModalTitle">New Goal</h2>
+        </div>
+        <button class="modal-close-btn" onclick="app.closeGoalModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="goalId">
+
+        <!-- Goal Title -->
+        <div class="form-group">
+          <label class="form-label">Goal Title</label>
+          <input type="text" id="goalTitle" class="form-input"
+            placeholder="e.g., Run a marathon, Learn Spanish, Save $10,000" required>
+        </div>
+
+        <!-- Goal Description -->
+        <div class="form-group">
+          <label class="form-label">Description &amp; Motivation</label>
+          <textarea id="goalDescription" class="form-textarea" rows="3"
+            placeholder="Why is this goal important to you? What does success look like?"></textarea>
+        </div>
+
+        <!-- Category & Color Row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category <span
+                style="color:var(--status-late);font-size:11px;">(required)</span></label>
+            <div class="goal-category-grid" id="goalCategoryGrid">
+              <button type="button" class="goal-cat-btn" data-cat="Health" onclick="app.selectGoalCategory('Health')">🏃
+                Health</button>
+              <button type="button" class="goal-cat-btn" data-cat="Career" onclick="app.selectGoalCategory('Career')">💼
+                Career</button>
+              <button type="button" class="goal-cat-btn" data-cat="Finance"
+                onclick="app.selectGoalCategory('Finance')">💰 Finance</button>
+              <button type="button" class="goal-cat-btn" data-cat="Learning"
+                onclick="app.selectGoalCategory('Learning')">📚 Learning</button>
+              <button type="button" class="goal-cat-btn" data-cat="Personal"
+                onclick="app.selectGoalCategory('Personal')">🌱 Personal</button>
+              <button type="button" class="goal-cat-btn" data-cat="Relationships"
+                onclick="app.selectGoalCategory('Relationships')">❤️ Relationships</button>
+              <button type="button" class="goal-cat-btn" data-cat="Other" onclick="app.selectGoalCategory('Other')">✨
+                Other</button>
+            </div>
+            <div id="goalCategoryError" style="display:none;font-size:11px;color:var(--status-late);margin-top:4px;">
+              Please select a category to continue.</div>
+            <input type="hidden" id="goalCategory" value="">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Accent Color</label>
+            <div class="goal-color-row" id="goalColorRow"></div>
+            <input type="hidden" id="goalColor" value="#0071e3">
+          </div>
+        </div>
+
+        <!-- Target & Deadline Row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Year</label>
+            <input type="number" id="goalYear" class="form-input" min="2020" max="2040" value="2026">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Deadline</label>
+            <input type="date" id="goalDeadline" class="form-input">
+          </div>
+        </div>
+
+        <!-- Progress Bar (Auto-calculated from Milestones, read-only) -->
+        <div class="form-group">
+          <label class="form-label" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>Progress <span style="font-size:11px;color:var(--text-tertiary);font-weight:400;">(Auto-calculated
+                from milestones)</span></span>
+            <span id="goalProgressLabel" style="color:var(--pantone-classic-blue);font-weight:700;">0%</span>
+          </label>
+          <div
+            style="width:100%;height:10px;border-radius:999px;background:var(--bg-subtle);border:1px solid var(--border-subtle);overflow:hidden;">
+            <div id="goalProgressBarFill"
+              style="height:100%;width:0%;background:var(--pantone-classic-blue);border-radius:999px;transition:width 0.25s ease;">
+            </div>
+          </div>
+          <input type="hidden" id="goalProgress" value="0">
+        </div>
+
+        <!-- Milestones -->
+        <div class="form-group">
+          <label class="form-label" style="display:flex;align-items:center;justify-content:space-between;">
+            <span>Key Milestones</span>
+            <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">Each milestone requires a
+              deadline. Done = all linked tasks completed.</span>
+          </label>
+          <div class="milestone-builder" id="milestonesBuilder"></div>
+          <button type="button" class="btn-add-milestone" style="margin-top:8px;" onclick="app.addMilestoneRow()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Add Milestone
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-danger" id="btnDeleteGoal" style="display:none;"
+          onclick="app.handleDeleteGoal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          </svg>
+          Delete Goal
+        </button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="btn-secondary" onclick="app.closeGoalModal()">Cancel</button>
+          <button type="button" class="btn-primary" onclick="app.handleSaveGoal()">Save Goal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Milestone Task Picker Floating Dropdown -->
+  <div id="milestoneTaskPicker" class="milestone-task-picker" style="display:none;" onclick="event.stopPropagation()">
+    <div class="milestone-picker-header">
+      <input type="text" id="milestonePickerSearch" class="milestone-picker-search"
+        placeholder="Search tasks in pool..." oninput="app.filterMilestonePicker(this.value)">
+    </div>
+    <div class="milestone-picker-create-btn" id="milestonePickerCreateBtn" onclick="app.createTaskForMilestone()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span id="milestonePickerCreateLabel">Create new task in pool</span>
+    </div>
+    <div class="milestone-picker-list" id="milestonePickerList"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ── Image Lightbox ── -->
+  <div id="imgLightbox" onclick="this.classList.remove('active')">
+    <img id="imgLightboxImg" src="" alt="Preview">
+  </div>
+
+  <!-- P2 Project Create/Edit Modal -->
+  <div class="modal-overlay" id="p2ProjectModal" onclick="app.handleP2ModalBackdropClick(event)">
+    <div class="modal-sheet" style="max-width:480px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="p2ModalTitle">New Project</h2>
+        <button class="modal-close-btn" onclick="app.closeP2ProjectModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="p2ProjectForm" onsubmit="app.handleSaveP2Project(event)">
+        <input type="hidden" id="p2ProjectId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Project Name</label>
+            <input type="text" id="p2ProjectName" class="form-input" placeholder="e.g., Website Redesign" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea id="p2ProjectDesc" class="form-input" rows="3" placeholder="What is this project about?"
+              style="resize:vertical;font-family:inherit;"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Deadline</label>
+              <input type="date" id="p2ProjectDueDate" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Project Color</label>
+              <input type="color" id="p2ProjectColor" value="#0071e3"
+                style="width:48px;height:36px;border-radius:8px;border:1px solid var(--border-subtle);cursor:pointer;padding:2px;">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-danger" id="p2BtnArchive" style="display:none;"
+            onclick="app.archiveP2Project()">Archive Project</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="btn-secondary" onclick="app.closeP2ProjectModal()">Cancel</button>
+            <button type="submit" class="btn-primary">Save Project</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Non-Working Days / Holidays Register Modal -->
+  <div class="modal-overlay" id="p2HolidaysModal" onclick="if(event.target===this)app.closeHolidaysModal()">
+    <div class="modal-sheet" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Non-Working Days &amp; Holidays</h2>
+        <button class="modal-close-btn" onclick="app.closeHolidaysModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--bg-subtle);">
+          <span style="font-size:13px;font-weight:600;">Weekends (Sat &amp; Sun) are non-working</span>
+          <input type="checkbox" id="holidaySkipWeekends" checked onchange="app.toggleHolidayWeekends(this.checked)" style="width:16px;height:16px;accent-color:#0071e3;cursor:pointer;">
+        </div>
+        <div class="form-row" style="margin-top:10px;">
+          <div class="form-group">
+            <label class="form-label">Holiday Date</label>
+            <input type="date" id="holidayDateInput" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Label</label>
+            <input type="text" id="holidayNameInput" class="form-input" placeholder="e.g. Christmas, Tet...">
+          </div>
+        </div>
+        <button type="button" class="btn-sm btn-primary" style="width:100%;height:34px;" onclick="app.addHoliday()">+ Add Non-Working Day</button>
+        <div id="holidaysList" style="margin-top:14px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" style="margin-left:auto;" onclick="app.closeHolidaysModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Timeline Milestone Modal -->
+  <div class="modal-overlay" id="p2MilestoneModal" onclick="if(event.target===this)app.closeP2MilestoneModal()">
+    <div class="modal-sheet" style="max-width:400px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="p2MsModalTitle">Add Milestone</h2>
+        <button class="modal-close-btn" onclick="app.closeP2MilestoneModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="app.saveP2Milestone(event)">
+        <input type="hidden" id="p2MsId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Milestone Name</label>
+            <input type="text" id="p2MsTitle" class="form-input" placeholder="e.g. Go-Live, Design Approval, Audit" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input type="date" id="p2MsDate" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Color</label>
+              <input type="color" id="p2MsColor" value="#AF52DE" style="width:48px;height:36px;border-radius:8px;border:1px solid var(--border-subtle);cursor:pointer;padding:2px;">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-danger" id="p2MsDeleteBtn" style="display:none;" onclick="app.deleteP2Milestone()">Delete</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="btn-secondary" onclick="app.closeP2MilestoneModal()">Cancel</button>
+            <button type="submit" class="btn-primary">Save Milestone</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

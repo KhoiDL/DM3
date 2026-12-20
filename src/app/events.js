@@ -1,0 +1,116 @@
+/**
+ * Registers global keyboard shortcuts, outside-click dropdown closures,
+ * rich-text internal link navigation, and unload flush handlers.
+ */
+export function registerGlobalEvents(app) {
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'n' || e.key === 'N') && app && app.currentView === 'notes') {
+      e.preventDefault();
+      app.createNote();
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      const picker = document.getElementById('taskLinkPickerDropdown');
+      const prompt = document.getElementById('rteLinkPrompt');
+      const notePrompt = document.getElementById('noteLinkPrompt');
+      const noteTaskPicker = document.getElementById('noteTaskPickerDropdown');
+      const noteNotePicker = document.getElementById('noteNotePickerDropdown');
+      if (picker && picker.classList.contains('open')) { picker.classList.remove('open'); return; }
+      if (prompt && prompt.classList.contains('open')) { if (app && app.rteCancelLink) app.rteCancelLink(); return; }
+      if (notePrompt && notePrompt.classList.contains('open')) { if (app && app.noteCancelLink) app.noteCancelLink(); return; }
+      if (noteTaskPicker && noteTaskPicker.classList.contains('open')) { noteTaskPicker.classList.remove('open'); return; }
+      if (noteNotePicker && noteNotePicker.classList.contains('open')) { noteNotePicker.classList.remove('open'); return; }
+
+      const taskModal = document.getElementById('taskModal');
+      if (taskModal && taskModal.classList.contains('active')) {
+        if (app && app.closeModal) {
+          app.closeModal(false);
+        } else {
+          taskModal.classList.remove('active');
+        }
+      }
+
+      ['archiveModal', 'profileModal', 'goalModal'].forEach((id) => {
+        const modal = document.getElementById(id);
+        if (modal && modal.classList.contains('active')) {
+          modal.classList.remove('active');
+        }
+      });
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const mPicker = document.getElementById('milestoneTaskPicker');
+    if (mPicker && mPicker.style.display !== 'none' && !mPicker.contains(e.target) && !e.target.closest('.btn-milestone-link-task')) {
+      mPicker.style.display = 'none';
+    }
+
+    const picker = document.getElementById('taskLinkPickerDropdown');
+    const pickerWrap = document.getElementById('taskLinkPickerWrap');
+    const prompt = document.getElementById('rteLinkPrompt');
+    const linkBtn = document.getElementById('rteLinkBtn');
+    if (picker && picker.classList.contains('open') && pickerWrap && !pickerWrap.contains(e.target)) {
+      picker.classList.remove('open');
+    }
+    if (prompt && prompt.classList.contains('open') && linkBtn && !linkBtn.contains(e.target) && !prompt.contains(e.target)) {
+      if (app && app.rteCancelLink) app.rteCancelLink();
+    }
+
+    const noteTaskPicker = document.getElementById('noteTaskPickerDropdown');
+    const noteNotePicker = document.getElementById('noteNotePickerDropdown');
+    const notePrompt = document.getElementById('noteLinkPrompt');
+    if (noteTaskPicker && noteTaskPicker.classList.contains('open') && !noteTaskPicker.contains(e.target)) {
+      noteTaskPicker.classList.remove('open');
+    }
+    if (noteNotePicker && noteNotePicker.classList.contains('open') && !noteNotePicker.contains(e.target)) {
+      noteNotePicker.classList.remove('open');
+    }
+    if (notePrompt && notePrompt.classList.contains('open') && !notePrompt.contains(e.target)) {
+      if (app && app.noteCancelLink) app.noteCancelLink();
+    }
+
+    // Handle internal task/note links inside contenteditable task description
+    const editor = document.getElementById('taskDescription');
+    if (editor && editor.contains(e.target)) {
+      const anchor = e.target.closest('a');
+      if (anchor) {
+        e.preventDefault();
+        const hrefAttr = anchor.getAttribute('href') || '';
+        const taskId = anchor.dataset.taskId || (hrefAttr.startsWith('#task-') ? hrefAttr.replace('#task-', '') : null);
+        const noteId = anchor.dataset.noteId || (hrefAttr.startsWith('#note-') ? hrefAttr.replace('#note-', '') : null);
+        if (taskId && app && app.openEditModal) {
+          app.openEditModal(taskId);
+        } else if (noteId && app && app.switchView) {
+          app.switchView('notes');
+          app.openNote(noteId);
+        } else if (hrefAttr && !hrefAttr.startsWith('#')) {
+          window.open(anchor.href || hrefAttr, '_blank', 'noopener,noreferrer');
+        }
+      }
+    }
+
+    // Handle internal task/note links inside contenteditable note body
+    const noteBody = document.getElementById('noteBodyEditor');
+    if (noteBody && noteBody.contains(e.target)) {
+      const anchor = e.target.closest('a');
+      if (anchor) {
+        e.preventDefault();
+        const hrefAttr = anchor.getAttribute('href') || '';
+        const taskId = anchor.dataset.taskId || (hrefAttr.startsWith('#task-') ? hrefAttr.replace('#task-', '') : null);
+        const noteId = anchor.dataset.noteId || (hrefAttr.startsWith('#note-') ? hrefAttr.replace('#note-', '') : null);
+        if (taskId && app && app.openEditModal) {
+          app.openEditModal(taskId);
+        } else if (noteId && app && app.openNote) {
+          app.openNote(noteId);
+        } else if (hrefAttr && !hrefAttr.startsWith('#')) {
+          window.open(anchor.href || hrefAttr, '_blank', 'noopener,noreferrer');
+        }
+      }
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (app && app.flushNoteSave) app.flushNoteSave();
+  });
+}

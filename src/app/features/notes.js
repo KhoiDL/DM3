@@ -1,0 +1,723 @@
+import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
+import { getCurrentAuthUser } from '../../services/auth.js';
+
+export const notesMethods = {
+  loadNotes() {
+    if (this.isGasEnvironment) {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success && Array.isArray(res.notes)) {
+            this.notes = res.notes.map(n => this.normalizeNote(n));
+          } else {
+            this.notes = this.getLocalNotes();
+          }
+          this.saveLocalNotes();
+          this.renderNotes();
+          this.updateHeaderBadges();
+        })
+        .withFailureHandler(err => {
+          console.warn('GAS getNotes failed:', err);
+          this.notes = this.getLocalNotes();
+          this.renderNotes();
+          this.updateHeaderBadges();
+        })
+        .getNotes();
+    } else {
+      this.notes = this.getLocalNotes();
+      this.renderNotes();
+      this.updateHeaderBadges();
+    }
+  },
+
+  normalizeNote(n) {
+    return {
+      ID: n.ID || n.id || ('note_' + Date.now()),
+      Title: n.Title || n.title || '',
+      Body: n.Body || n.body || '',
+      Folder: n.Folder || n.folder || 'Notes',
+      IsPinned: !!(n.IsPinned === true || n.IsPinned === 'true'),
+      IsBookmark: !!(n.IsBookmark === true || n.IsBookmark === 'true'),
+      Bookmarks: Array.isArray(n.Bookmarks) ? n.Bookmarks : [],
+      LinkedNoteIds: Array.isArray(n.LinkedNoteIds) ? n.LinkedNoteIds : [],
+      LinkedTaskIds: Array.isArray(n.LinkedTaskIds) ? n.LinkedTaskIds : [],
+      Color: n.Color || '#FFF9E6',
+      IsArchived: !!(n.IsArchived === true || n.IsArchived === 'true'),
+      CreatedAt: n.CreatedAt || new Date().toISOString(),
+      UpdatedAt: n.UpdatedAt || n.CreatedAt || new Date().toISOString()
+    };
+  },
+
+  getLocalNotes() {
+    const saved = localStorage.getItem('daily_management_notes');
+    if (saved) {
+      try { return JSON.parse(saved).map(n => this.normalizeNote(n)); } catch (e) { }
+    }
+    return [];
+  },
+
+  saveLocalNotes() {
+    try { localStorage.setItem('daily_management_notes', JSON.stringify(this.notes)); } catch (e) { }
+  },
+
+  persistNoteSave(note) {
+    if (typeof getCurrentAuthUser() !== 'undefined' && !getCurrentAuthUser()) {
+      return;
+    }
+    this.saveLocalNotes();
+    if (!this.isGasEnvironment) return;
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.success && res.note) {
+          const idx = this.notes.findIndex(n => n.ID === res.note.ID);
+          if (idx !== -1) {
+            this.notes[idx] = this.normalizeNote({ ...this.notes[idx], ...res.note });
+            this.saveLocalNotes();
+            const editor = document.getElementById('noteBodyEditor');
+            const focused = document.activeElement === editor || document.activeElement === document.getElementById('noteTitleInput');
+            if (this._selectedNoteId === res.note.ID && !this._noteDirty && !focused && editor) {
+              editor.innerHTML = this.notes[idx].Body || '';
+            }
+          }
+        }
+      })
+      .withFailureHandler(err => {
+        console.error('GAS saveNote failed:', err);
+        this.showToast('Could not save note', 'error');
+      })
+      .saveNote(note);
+  },
+
+  persistNoteArchive(noteId) {
+    this.saveLocalNotes();
+    if (this.isGasEnvironment) {
+      google.script.run.withFailureHandler(err => console.error(err)).archiveNote(noteId);
+    }
+  },
+
+  persistNoteRestore(noteId) {
+    this.saveLocalNotes();
+    if (this.isGasEnvironment) {
+      google.script.run.withFailureHandler(err => console.error(err)).restoreNote(noteId);
+    }
+  },
+
+  persistNoteDelete(noteId) {
+    this.saveLocalNotes();
+    if (this.isGasEnvironment) {
+      google.script.run.withFailureHandler(err => console.error(err)).deleteNote(noteId);
+    }
+  },
+
+  getFilteredNotes() {
+    const q = (this._notesQuery || '').toLowerCase().trim();
+    return this.notes.filter(n => {
+      if (this._notesFolder === 'trash') {
+        if (!n.IsArchived) return false;
+      } else if (n.IsArchived) {
+        return false;
+      }
+      if (this._notesFolder === 'pinned' && !n.IsPinned) return false;
+      if (this._notesFolder === 'bookmarks' && !n.IsBookmark && !(n.Bookmarks && n.Bookmarks.length)) return false;
+      if (this._notesFolder !== 'all' && this._notesFolder !== 'pinned' && this._notesFolder !== 'bookmarks' && this._notesFolder !== 'trash') {
+        if ((n.Folder || 'Notes') !== this._notesFolder) return false;
+      }
+      if (!q) return true;
+      const hay = `${n.Title} ${getDescPlainText(n.Body)} ${(n.Folder || '')} ${(n.Bookmarks || []).map(b => (b.title || '') + ' ' + (b.url || '')).join(' ')}`.toLowerCase();
+      return hay.includes(q);
+    }).sort((a, b) => {
+      if (!!b.IsPinned - !!a.IsPinned) return (!!b.IsPinned) - (!!a.IsPinned);
+      return new Date(b.UpdatedAt || 0) - new Date(a.UpdatedAt || 0);
+    });
+  },
+
+  onNotesSearch(val) {
+    this._notesQuery = (val || '').toLowerCase().trim();
+    this.renderNotesList();
+    this.renderNotesFolders();
+  },
+
+  renderNotes() {
+    this.renderNotesFolders();
+    this.renderNotesList();
+    if (this._selectedNoteId && !this.notes.some(n => n.ID === this._selectedNoteId)) {
+      this._selectedNoteId = null;
+      this.showNotesEmpty(true);
+    }
+  },
+
+  renderNotesFolders() {
+    const wrap = document.getElementById('notesFolders');
+    if (!wrap) return;
+    const active = this.notes.filter(n => !n.IsArchived);
+    const pinned = active.filter(n => n.IsPinned).length;
+    const bookmarks = active.filter(n => n.IsBookmark || (n.Bookmarks && n.Bookmarks.length)).length;
+    const trash = this.notes.filter(n => n.IsArchived).length;
+    const custom = [...new Set(active.map(n => n.Folder || 'Notes'))].sort();
+    const chips = [
+      { id: 'all', label: 'All', count: active.length },
+      { id: 'pinned', label: 'Pinned', count: pinned },
+      { id: 'bookmarks', label: 'Bookmarks', count: bookmarks },
+      ...custom.map(f => ({ id: f, label: f, count: active.filter(n => (n.Folder || 'Notes') === f).length })),
+      { id: 'trash', label: 'Recently Deleted', count: trash }
+    ];
+    wrap.innerHTML = '';
+    chips.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'notes-folder-chip' + (this._notesFolder === c.id ? ' active' : '');
+      btn.innerHTML = `<span>${escapeHtml(c.label)}</span><span class="ncount">${c.count}</span>`;
+      btn.onclick = () => this.setNotesFolder(c.id);
+      wrap.appendChild(btn);
+    });
+  },
+
+  setNotesFolder(folder) {
+    this.flushNoteSave();
+    this._notesFolder = folder;
+    this.renderNotesFolders();
+    this.renderNotesList();
+  },
+
+  renderNotesList() {
+    const list = document.getElementById('notesList');
+    if (!list) return;
+    const notes = this.getFilteredNotes();
+    if (!notes.length) {
+      list.innerHTML = `<div class="notes-empty-list">${this._notesFolder === 'trash' ? 'Recently Deleted is empty.' : 'No notes yet. Create one to begin.'}</div>`;
+      return;
+    }
+    list.innerHTML = '';
+    notes.forEach(n => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'notes-list-item' + (n.ID === this._selectedNoteId ? ' active' : '');
+      const snippet = getDescPlainText(n.Body) || (n.Bookmarks && n.Bookmarks[0] ? n.Bookmarks[0].url : 'No additional text');
+      const when = this.formatNoteWhen(n.UpdatedAt);
+      btn.innerHTML = `
+        <div class="notes-list-title">${n.IsPinned ? '<span class="pin-dot">📌</span>' : ''}${escapeHtml(n.Title || 'New Note')}</div>
+        <div class="notes-list-snippet">${escapeHtml(snippet)}</div>
+        <div class="notes-list-meta"><span>${escapeHtml(when)}</span>${n.IsBookmark || (n.Bookmarks && n.Bookmarks.length) ? '<span>Bookmark</span>' : ''}<span>${escapeHtml(n.Folder || 'Notes')}</span></div>
+      `;
+      btn.onclick = () => this.openNote(n.ID);
+      list.appendChild(btn);
+    });
+  },
+
+  formatNoteWhen(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  },
+
+  showNotesEmpty(empty) {
+    const pane = document.getElementById('notesEditorPane');
+    const hero = document.getElementById('notesEmptyHero');
+    const editor = document.getElementById('notesEditor');
+    if (!pane) return;
+    pane.classList.toggle('empty-state', empty);
+    if (hero) hero.style.display = empty ? '' : 'none';
+    if (editor) editor.style.display = empty ? 'none' : 'flex';
+  },
+
+  createNote() {
+    if (this._notesFolder === 'trash') this._notesFolder = 'all';
+    this.flushNoteSave();
+    const now = new Date().toISOString();
+    const folder = ['all', 'pinned', 'bookmarks', 'trash'].includes(this._notesFolder) ? 'Notes' : this._notesFolder;
+    const note = {
+      ID: 'note_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      Title: '',
+      Body: '',
+      Folder: folder,
+      IsPinned: this._notesFolder === 'pinned',
+      IsBookmark: this._notesFolder === 'bookmarks',
+      Bookmarks: [],
+      LinkedNoteIds: [],
+      LinkedTaskIds: [],
+      Color: '#FFF9E6',
+      IsArchived: false,
+      CreatedAt: now,
+      UpdatedAt: now
+    };
+    this.notes.unshift(note);
+    this.persistNoteSave(note);
+    this.openNote(note.ID, true);
+    this.renderNotes();
+    setTimeout(() => {
+      const t = document.getElementById('noteTitleInput');
+      if (t) t.focus();
+    }, 40);
+  },
+
+  openNote(noteId, isNew) {
+    if (this._selectedNoteId && this._selectedNoteId !== noteId) this.flushNoteSave();
+    const note = this.notes.find(n => n.ID === noteId);
+    if (!note) return;
+    this._selectedNoteId = noteId;
+    this._noteDirty = false;
+    this.showNotesEmpty(false);
+    const title = document.getElementById('noteTitleInput');
+    const body = document.getElementById('noteBodyEditor');
+    const updated = document.getElementById('noteUpdatedLabel');
+    if (title) title.value = note.Title || '';
+    if (body && !isNew) body.innerHTML = note.Body || '';
+    if (body && isNew) body.innerHTML = '';
+    if (updated) updated.textContent = note.UpdatedAt ? `Edited ${this.formatNoteWhen(note.UpdatedAt)}` : '';
+    this.renderNoteBookmarks(note);
+    this.syncNoteChrome(note);
+    this.renderNotesList();
+    const autosave = document.getElementById('noteAutosaveLabel');
+    if (autosave) autosave.textContent = '';
+  },
+
+  currentNote() {
+    return this.notes.find(n => n.ID === this._selectedNoteId) || null;
+  },
+
+  syncNoteChrome(note) {
+    const pin = document.getElementById('notePinBtn');
+    const bm = document.getElementById('noteBookmarkFlagBtn');
+    const trash = document.getElementById('noteTrashBtn');
+    if (pin) {
+      pin.classList.toggle('on', !!note.IsPinned || !!note.IsArchived);
+      pin.title = note.IsArchived ? 'Restore note' : 'Pin';
+    }
+    if (bm) bm.classList.toggle('on', !!note.IsBookmark);
+    if (trash) trash.title = note.IsArchived ? 'Delete permanently' : 'Move to Recently Deleted';
+    const sel = document.getElementById('noteFolderSelect');
+    if (sel) {
+      const folders = [...new Set(['Notes', ...this.notes.filter(n => !n.IsArchived).map(n => n.Folder || 'Notes')])];
+      sel.innerHTML = folders.map(f => `<option value="${escapeHtml(f)}" ${f === (note.Folder || 'Notes') ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('')
+        + `<option value="__new__">New folder…</option>`;
+    }
+  },
+
+  renderNoteBookmarks(note) {
+    const wrap = document.getElementById('noteBookmarkCards');
+    if (!wrap) return;
+    const items = Array.isArray(note.Bookmarks) ? note.Bookmarks : [];
+    wrap.innerHTML = '';
+    items.forEach((b, idx) => {
+      const url = b.url || '';
+      let host = url;
+      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { }
+      const a = document.createElement('div');
+      a.className = 'notes-bookmark-card';
+      a.innerHTML = `
+        <img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32" alt="">
+        <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;display:flex;min-width:0;flex:1;">
+          <span>${escapeHtml(b.title || host || url)}</span>
+        </a>
+        <button type="button" title="Remove" onclick="event.preventDefault(); app.removeNoteBookmark(${idx})">×</button>
+      `;
+      wrap.appendChild(a);
+    });
+  },
+
+  addNoteBookmark() {
+    const input = document.getElementById('noteBookmarkUrl');
+    const note = this.currentNote();
+    if (!note || !input) return;
+    let url = (input.value || '').trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    let title = url;
+    try { title = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { }
+    if (!Array.isArray(note.Bookmarks)) note.Bookmarks = [];
+    if (note.Bookmarks.some(b => b.url === url)) {
+      this.showToast('Already saved');
+      input.value = '';
+      return;
+    }
+    note.Bookmarks.push({ url, title });
+    note.IsBookmark = true;
+    input.value = '';
+    this.renderNoteBookmarks(note);
+    this.syncNoteChrome(note);
+    this.onNoteEditorChange();
+  },
+
+  removeNoteBookmark(idx) {
+    const note = this.currentNote();
+    if (!note || !Array.isArray(note.Bookmarks)) return;
+    note.Bookmarks.splice(idx, 1);
+    if (!note.Bookmarks.length) note.IsBookmark = false;
+    this.renderNoteBookmarks(note);
+    this.syncNoteChrome(note);
+    this.onNoteEditorChange();
+  },
+
+  onNoteEditorChange() {
+    const note = this.currentNote();
+    if (!note) return;
+    const title = document.getElementById('noteTitleInput');
+    const body = document.getElementById('noteBodyEditor');
+    note.Title = title ? title.value : note.Title;
+    note.Body = body ? body.innerHTML : note.Body;
+    note.UpdatedAt = new Date().toISOString();
+    this._noteDirty = true;
+    const label = document.getElementById('noteAutosaveLabel');
+    if (label) label.textContent = 'Editing…';
+    this.renderNotesList();
+    clearTimeout(this._noteSaveTimer);
+    this._noteSaveTimer = setTimeout(() => this.flushNoteSave(), 700);
+  },
+
+  flushNoteSave() {
+    clearTimeout(this._noteSaveTimer);
+    if (!this._noteDirty) return;
+    const note = this.currentNote();
+    if (!note) { this._noteDirty = false; return; }
+    const title = document.getElementById('noteTitleInput');
+    const body = document.getElementById('noteBodyEditor');
+    if (title) note.Title = title.value;
+    if (body) note.Body = body.innerHTML;
+    if (!note.Title || !note.Title.trim()) {
+      const plain = getDescPlainText(note.Body);
+      note.Title = plain ? plain.slice(0, 48) : 'New Note';
+      if (title && !title.value.trim()) title.value = note.Title;
+    }
+    this.collectNoteLinks(note);
+    this._noteDirty = false;
+    this.persistNoteSave(note);
+    const label = document.getElementById('noteAutosaveLabel');
+    if (label) label.textContent = 'Saved';
+    const updated = document.getElementById('noteUpdatedLabel');
+    if (updated) updated.textContent = `Edited ${this.formatNoteWhen(note.UpdatedAt)}`;
+    this.renderNotesList();
+    this.renderNotesFolders();
+  },
+
+  collectNoteLinks(note) {
+    const body = document.getElementById('noteBodyEditor');
+    if (!body) return;
+    note.LinkedTaskIds = [...body.querySelectorAll('a[data-task-id]')].map(a => a.getAttribute('data-task-id')).filter(Boolean);
+    note.LinkedNoteIds = [...body.querySelectorAll('a[data-note-id]')].map(a => a.getAttribute('data-note-id')).filter(Boolean);
+  },
+
+  toggleNotePin() {
+    const note = this.currentNote();
+    if (!note) return;
+    if (note.IsArchived) {
+      this.restoreCurrentNote();
+      return;
+    }
+    note.IsPinned = !note.IsPinned;
+    this.syncNoteChrome(note);
+    this._noteDirty = true;
+    this.flushNoteSave();
+  },
+
+  toggleNoteBookmarkFlag() {
+    const note = this.currentNote();
+    if (!note) return;
+    note.IsBookmark = !note.IsBookmark;
+    this.syncNoteChrome(note);
+    this._noteDirty = true;
+    this.flushNoteSave();
+  },
+
+  noteChangeFolder(val) {
+    const note = this.currentNote();
+    if (!note) return;
+    if (val === '__new__') {
+      const name = prompt('Folder name');
+      if (!name || !name.trim()) {
+        this.syncNoteChrome(note);
+        return;
+      }
+      note.Folder = name.trim();
+    } else {
+      note.Folder = val;
+    }
+    this._noteDirty = true;
+    this.flushNoteSave();
+    this.syncNoteChrome(note);
+  },
+
+  trashCurrentNote() {
+    const note = this.currentNote();
+    if (!note) return;
+    this.flushNoteSave();
+    if (note.IsArchived) {
+      if (!confirm('Delete this note permanently?')) return;
+      this.notes = this.notes.filter(n => n.ID !== note.ID);
+      this.persistNoteDelete(note.ID);
+      this._selectedNoteId = null;
+      this.showNotesEmpty(true);
+      this.renderNotes();
+      this.updateHeaderBadges();
+      this.showToast('Note deleted');
+      return;
+    }
+    note.IsArchived = true;
+    note.UpdatedAt = new Date().toISOString();
+    this.persistNoteArchive(note.ID);
+    this._selectedNoteId = null;
+    this.showNotesEmpty(true);
+    this.renderNotes();
+    this.updateHeaderBadges();
+    this.showToast('Moved to Recently Deleted');
+  },
+
+  restoreCurrentNote() {
+    const note = this.currentNote();
+    if (!note) return;
+    note.IsArchived = false;
+    note.UpdatedAt = new Date().toISOString();
+    this.persistNoteRestore(note.ID);
+    this._notesFolder = 'all';
+    this.syncNoteChrome(note);
+    this.renderNotes();
+    this.updateHeaderBadges();
+    this.showToast('Note restored');
+  },
+
+  noteFocusBody() {
+    const editor = document.getElementById('noteBodyEditor');
+    if (editor) editor.focus();
+    return editor;
+  },
+
+  noteCmd(command, value) {
+    const editor = this.noteFocusBody();
+    if (!editor) return;
+    document.execCommand(command, false, value);
+    this.noteUpdateToolbarState();
+    this.onNoteEditorChange();
+  },
+
+  noteSetFontSize(size) {
+    this.noteCmd('fontSize', size);
+  },
+
+  noteSetColor(color) {
+    this.noteCmd('foreColor', color);
+    document.querySelectorAll('.notes-color-dot').forEach(d => {
+      d.classList.toggle('active', d.dataset.color === color);
+    });
+  },
+
+  noteUpdateToolbarState() {
+    ['noteB', 'noteI', 'noteU'].forEach((id, i) => {
+      const cmd = ['bold', 'italic', 'underline'][i];
+      const btn = document.getElementById(id);
+      if (btn) btn.classList.toggle('active', document.queryCommandState(cmd));
+    });
+  },
+
+  noteHandleKeydown(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
+      if (e.key === 'b' || e.key === 'B') { e.preventDefault(); this.noteCmd('bold'); return; }
+      if (e.key === 'i' || e.key === 'I') { e.preventDefault(); this.noteCmd('italic'); return; }
+      if (e.key === 'u' || e.key === 'U') { e.preventDefault(); this.noteCmd('underline'); return; }
+      if (e.key === 's' || e.key === 'S') { e.preventDefault(); this.flushNoteSave(); return; }
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      this.noteCmd(e.shiftKey ? 'outdent' : 'indent');
+    }
+  },
+
+  noteOpenLinkPrompt() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) this._noteRange = sel.getRangeAt(0).cloneRange();
+    const prompt = document.getElementById('noteLinkPrompt');
+    if (!prompt) return;
+    document.getElementById('noteLinkText').value = sel ? sel.toString() : '';
+    document.getElementById('noteLinkUrl').value = '';
+    prompt.classList.add('open');
+    prompt.style.left = '40%';
+    prompt.style.top = '120px';
+    document.getElementById('noteLinkUrl').focus();
+  },
+
+  noteInsertLink() {
+    const url = (document.getElementById('noteLinkUrl').value || '').trim();
+    const text = (document.getElementById('noteLinkText').value || '').trim();
+    if (!url) { this.noteCancelLink(); return; }
+    const editor = this.noteFocusBody();
+    if (!editor) return;
+    if (this._noteRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(this._noteRange);
+    }
+    const selText = window.getSelection().toString();
+    if (selText) document.execCommand('createLink', false, url);
+    else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.textContent = text || url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.execCommand('insertHTML', false, a.outerHTML);
+    }
+    this.noteCancelLink();
+    this.onNoteEditorChange();
+  },
+
+  noteCancelLink() {
+    const prompt = document.getElementById('noteLinkPrompt');
+    if (prompt) prompt.classList.remove('open');
+    this._noteRange = null;
+  },
+
+  noteToggleTaskPicker(e) {
+    if (e) e.stopPropagation();
+    const dropdown = document.getElementById('noteTaskPickerDropdown');
+    const other = document.getElementById('noteNotePickerDropdown');
+    if (other) other.classList.remove('open');
+    if (!dropdown) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) this._noteRange = sel.getRangeAt(0).cloneRange();
+    if (dropdown.classList.contains('open')) { dropdown.classList.remove('open'); return; }
+    this.noteFilterTaskPicker('');
+    dropdown.classList.add('open');
+    dropdown.style.left = Math.min((e && e.clientX) || 240, window.innerWidth - 280) + 'px';
+    dropdown.style.top = ((e && e.clientY) || 140) + 8 + 'px';
+    setTimeout(() => document.getElementById('noteTaskPickerSearch')?.focus(), 40);
+  },
+
+  noteFilterTaskPicker(query) {
+    const list = document.getElementById('noteTaskPickerList');
+    if (!list) return;
+    const q = (query || '').toLowerCase();
+    const candidates = this.getActiveTasks().filter(t => !q || (t.Title || '').toLowerCase().includes(q)).slice(0, 20);
+    list.innerHTML = '';
+    if (!candidates.length) {
+      list.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--text-tertiary);">No tasks found</div>';
+      return;
+    }
+    candidates.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'task-link-option';
+      btn.innerHTML = `<span class="tlo-label" style="background:${t.LabelColor || '#0071e3'};color:#fff;">${escapeHtml(t.Label || '')}</span><span class="tlo-title">${escapeHtml(t.Title)}</span>`;
+      btn.onclick = (ev) => { ev.stopPropagation(); this.noteInsertTaskLink(t); };
+      list.appendChild(btn);
+    });
+  },
+
+  noteInsertTaskLink(task) {
+    const editor = this.noteFocusBody();
+    if (!editor) return;
+    if (this._noteRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(this._noteRange);
+    }
+    const chip = `<a href="#task-${task.ID}" class="task-chip" data-task-id="${task.ID}">${escapeHtml(task.Title)}</a>&#8203;`;
+    document.execCommand('insertHTML', false, chip);
+    document.getElementById('noteTaskPickerDropdown')?.classList.remove('open');
+    this.onNoteEditorChange();
+  },
+
+  noteToggleNotePicker(e) {
+    if (e) e.stopPropagation();
+    const dropdown = document.getElementById('noteNotePickerDropdown');
+    const other = document.getElementById('noteTaskPickerDropdown');
+    if (other) other.classList.remove('open');
+    if (!dropdown) return;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) this._noteRange = sel.getRangeAt(0).cloneRange();
+    if (dropdown.classList.contains('open')) { dropdown.classList.remove('open'); return; }
+    this.noteFilterNotePicker('');
+    dropdown.classList.add('open');
+    dropdown.style.left = Math.min((e && e.clientX) || 240, window.innerWidth - 280) + 'px';
+    dropdown.style.top = ((e && e.clientY) || 140) + 8 + 'px';
+    setTimeout(() => document.getElementById('noteNotePickerSearch')?.focus(), 40);
+  },
+
+  noteFilterNotePicker(query) {
+    const list = document.getElementById('noteNotePickerList');
+    if (!list) return;
+    const q = (query || '').toLowerCase();
+    const candidates = this.notes.filter(n =>
+      !n.IsArchived && n.ID !== this._selectedNoteId && (!q || (n.Title || '').toLowerCase().includes(q))
+    ).slice(0, 20);
+    list.innerHTML = '';
+    if (!candidates.length) {
+      list.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--text-tertiary);">No notes found</div>';
+      return;
+    }
+    candidates.forEach(n => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'task-link-option';
+      btn.innerHTML = `<span class="tlo-title">${escapeHtml(n.Title || 'Untitled')}</span>`;
+      btn.onclick = (ev) => { ev.stopPropagation(); this.noteInsertNoteLink(n); };
+      list.appendChild(btn);
+    });
+  },
+
+  noteInsertNoteLink(n) {
+    const editor = this.noteFocusBody();
+    if (!editor) return;
+    if (this._noteRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(this._noteRange);
+    }
+    const chip = `<a href="#note-${n.ID}" class="note-chip" data-note-id="${n.ID}">${escapeHtml(n.Title || 'Untitled')}</a>&#8203;`;
+    document.execCommand('insertHTML', false, chip);
+    document.getElementById('noteNotePickerDropdown')?.classList.remove('open');
+    this.onNoteEditorChange();
+  },
+
+  noteHandleImageFile(e) {
+    const file = e.target.files && e.target.files[0];
+    if (file) this.noteInsertImageFile(file);
+    e.target.value = '';
+  },
+
+  noteInsertImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const editor = this.noteFocusBody();
+      if (!editor) return;
+      const img = `<img src="${reader.result}" alt="Note image">`;
+      document.execCommand('insertHTML', false, img);
+      this.onNoteEditorChange();
+    };
+    reader.readAsDataURL(file);
+  },
+
+  initNoteEditorExtras() {
+    if (this._noteExtrasInit) return;
+    const pane = document.getElementById('notesEditorPane');
+    const body = document.getElementById('noteBodyEditor');
+    if (!pane || !body) return;
+    this._noteExtrasInit = true;
+    pane.addEventListener('dragover', (e) => {
+      if ([...e.dataTransfer.items].some(i => i.kind === 'file' && i.type.startsWith('image/'))) {
+        e.preventDefault();
+        pane.classList.add('dragging');
+      }
+    });
+    pane.addEventListener('dragleave', () => pane.classList.remove('dragging'));
+    pane.addEventListener('drop', (e) => {
+      pane.classList.remove('dragging');
+      e.preventDefault();
+      [...(e.dataTransfer.files || [])].filter(f => f.type.startsWith('image/')).forEach(f => this.noteInsertImageFile(f));
+    });
+    body.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          this.noteInsertImageFile(item.getAsFile());
+        }
+      }
+    });
+  }
+
+  /**
+   * Apple-style Toast notification
+   */
+};

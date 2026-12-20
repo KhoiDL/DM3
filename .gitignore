@@ -1,18 +1,15 @@
 # Dependencies
 node_modules/
-frontend/node_modules/
 
 # Production build outputs
 dist/
-frontend/dist/
 
 # Environment files & secrets
 .env
 .env*.local
-frontend/.env
-frontend/.env*.local
-.clasp.json
-.com.json
+
+# Local scratch & helper artifacts
+tmp/
 
 # IDE / System
 .cursor/

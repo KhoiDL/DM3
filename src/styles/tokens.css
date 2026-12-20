@@ -1,0 +1,83 @@
+/* -------------------------------------------------------------
+   APPLE MINIMALIST DESIGN SYSTEM & PANTONE PALETTE
+   ------------------------------------------------------------- */
+:root {
+  /* Pantone Curated Color Palette */
+  --pantone-classic-blue: #0071e3;
+  /* Pantone 19-4052 */
+  --pantone-peach-fuzz: #FFBE98;
+  /* Pantone 13-1023 */
+  --pantone-living-coral: #FF6F61;
+  /* Pantone 16-1546 */
+  --pantone-emerald: #009B77;
+  /* Pantone 17-5641 */
+  --pantone-illuminating: #F5DF4D;
+  /* Pantone 13-0647 */
+  --pantone-ultimate-gray: #939597;
+  /* Pantone 17-5104 */
+  --pantone-ultra-violet: #5F4B8B;
+  /* Pantone 18-3838 */
+  --pantone-cerulean: #457B9D;
+  /* Pantone 15-4020 */
+  --pantone-rose-quartz: #E08785;
+  /* Pantone 13-1520 */
+  --pantone-mint: #2A9D8F;
+  /* Pantone 16-5938 */
+
+  /* Apple Neutrals */
+  --bg-canvas: #F5F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: rgba(255, 255, 255, 0.88);
+  --bg-subtle: #EFEFF4;
+  --border-subtle: rgba(0, 0, 0, 0.07);
+  --border-focus: #0071e3;
+
+  /* Typography */
+  --text-primary: #1D1D1F;
+  --text-secondary: #86868B;
+  --text-tertiary: #A1A1A6;
+  --text-on-dark: #FFFFFF;
+
+  /* Status Accents */
+  --status-todo: #6E6E73;
+  --status-inprogress: #0071e3;
+  --status-late: #E63946;
+  --status-readytodeploy: #009B77;
+  --status-done: #2A9D8F;
+
+  /* Shadows & Elevation */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.08);
+  --shadow-sheet: 0 20px 48px rgba(0, 0, 0, 0.16);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --ease-apple: cubic-bezier(0.25, 1, 0.5, 1);
+  --duration-fast: 0.18s;
+  --duration-normal: 0.28s;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}

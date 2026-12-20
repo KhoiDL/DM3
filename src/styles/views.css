@@ -1,0 +1,728 @@
+/* -------------------------------------------------------------
+   MAIN CONTENT CONTAINER
+   ------------------------------------------------------------- */
+.main-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 24px;
+  flex: 1;
+}
+
+.view-panel {
+  display: none;
+}
+
+.view-panel.active {
+  display: block;
+  animation: fadeIn var(--duration-normal) var(--ease-apple);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* -------------------------------------------------------------
+   1. KANBAN BOARD VIEW (5 Statuses)
+   ------------------------------------------------------------- */
+.kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(260px, 1fr));
+  gap: 16px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 20px;
+}
+
+.kanban-col {
+  background: rgba(0, 0, 0, 0.025);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: background var(--duration-fast) var(--ease-apple);
+}
+
+.kanban-col.drag-over {
+  background: rgba(15, 76, 129, 0.05);
+  border-color: var(--pantone-classic-blue);
+}
+
+.col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 8px;
+}
+
+.col-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.col-toggle-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+
+.col-toggle-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-primary);
+}
+
+.kanban-col.is-collapsed {
+  min-height: auto;
+}
+
+.kanban-col.is-collapsed .col-tasks {
+  display: none;
+}
+
+.kanban-col.is-collapsed .col-toggle-btn {
+  color: var(--pantone-classic-blue);
+  background: rgba(0, 113, 227, 0.08);
+}
+
+.col-collapsed-hint {
+  display: none;
+  padding: 12px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.col-collapsed-hint:hover {
+  border-color: var(--pantone-classic-blue);
+  color: var(--pantone-classic-blue);
+}
+
+.kanban-col.is-collapsed .col-collapsed-hint {
+  display: block;
+}
+
+.col-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.col-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.col-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-secondary);
+}
+
+.col-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 100px;
+}
+
+/* -------------------------------------------------------------
+   2. 4 QUARTERS EISENHOWER PRIORITY VIEW
+   ------------------------------------------------------------- */
+.matrix-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.matrix-header-info {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.matrix-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.matrix-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, minmax(360px, auto));
+  gap: 18px;
+}
+
+.quadrant-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--duration-fast) var(--ease-apple);
+  position: relative;
+  overflow: hidden;
+}
+
+.quadrant-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+}
+
+.quadrant-q1::before {
+  background: var(--pantone-living-coral);
+}
+
+.quadrant-q2::before {
+  background: var(--pantone-classic-blue);
+}
+
+.quadrant-q3::before {
+  background: #D97706;
+}
+
+.quadrant-q4::before {
+  background: var(--pantone-ultimate-gray);
+}
+
+.quadrant-card.drag-over {
+  border-color: var(--pantone-classic-blue);
+  box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+  background: #FAFBFC;
+}
+
+.quadrant-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.quadrant-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.quadrant-q1 .quadrant-badge {
+  background: #FFE8E6;
+  color: #D32F2F;
+}
+
+.quadrant-q2 .quadrant-badge {
+  background: #E8F0FE;
+  color: var(--pantone-classic-blue);
+}
+
+.quadrant-q3 .quadrant-badge {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.quadrant-q4 .quadrant-badge {
+  background: #EEEEEE;
+  color: #616161;
+}
+
+.quadrant-action-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 4px;
+}
+
+.quadrant-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.quadrant-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  overflow-y: auto;
+  max-height: 480px;
+  padding-right: 4px;
+}
+
+/* -------------------------------------------------------------
+   3. DYNAMIC PROJECTS VIEW (Grouped by Label)
+   ------------------------------------------------------------- */
+.projects-summary-header {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.metric-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.metric-value {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin-top: 4px;
+}
+
+.metric-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.metric-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+.project-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: transform var(--duration-fast) var(--ease-apple), box-shadow var(--duration-fast) var(--ease-apple);
+}
+
+.project-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.project-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.project-label-pill {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.project-meta-counts {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.project-progress-bar-bg {
+  width: 100%;
+  height: 7px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.project-progress-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.6s var(--ease-apple);
+}
+
+.project-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* SCROLLABLE TASK LIST: Up to ~7 items with smooth Apple-style scroll */
+.project-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  padding-top: 14px;
+  max-height: 295px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.project-task-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.project-task-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.project-task-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-full);
+}
+
+.project-task-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.project-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.02);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-apple);
+  flex-shrink: 0;
+}
+
+.project-task-item:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.project-task-item.is-done {
+  opacity: 0.65;
+  background: rgba(0, 0, 0, 0.01);
+}
+
+/* -------------------------------------------------------------
+   4. LIST / TABLE VIEW
+   ------------------------------------------------------------- */
+.list-wrapper {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.apple-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.apple-table th {
+  background: rgba(0, 0, 0, 0.02);
+  padding: 12px 16px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  letter-spacing: 0.02em;
+}
+
+.apple-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.apple-table tr:last-child td {
+  border-bottom: none;
+}
+
+.apple-table tr:hover td {
+  background: rgba(0, 0, 0, 0.015);
+  cursor: pointer;
+}
+
+/* -------------------------------------------------------------
+   TASK CARD COMPONENT & QUADRANT COLOR THEMING
+   ------------------------------------------------------------- */
+.task-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all var(--duration-fast) var(--ease-apple);
+}
+
+.task-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.task-card:active {
+  cursor: grabbing;
+}
+
+.task-card.dragging {
+  opacity: 0.4;
+  transform: scale(0.96);
+}
+
+/* QUADRANT-SPECIFIC VISUAL COLOR CODING */
+.task-card-matrix-q1 {
+  background: #FFF5F4;
+  border-left: 4px solid var(--pantone-living-coral);
+  border-color: rgba(255, 111, 97, 0.3);
+}
+
+.task-card-matrix-q1:hover {
+  border-color: var(--pantone-living-coral);
+  box-shadow: 0 4px 16px rgba(255, 111, 97, 0.15);
+}
+
+.task-card-matrix-q2 {
+  background: #F4F8FD;
+  border-left: 4px solid var(--pantone-classic-blue);
+  border-color: rgba(15, 76, 129, 0.3);
+}
+
+.task-card-matrix-q2:hover {
+  border-color: var(--pantone-classic-blue);
+  box-shadow: 0 4px 16px rgba(15, 76, 129, 0.15);
+}
+
+.task-card-matrix-q3 {
+  background: #FFFDF0;
+  border-left: 4px solid #D97706;
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.task-card-matrix-q3:hover {
+  border-color: #D97706;
+  box-shadow: 0 4px 16px rgba(217, 119, 6, 0.15);
+}
+
+.task-card-matrix-q4 {
+  background: #F8F9FA;
+  border-left: 4px solid var(--pantone-ultimate-gray);
+  border-color: rgba(147, 149, 151, 0.3);
+}
+
+.task-card-matrix-q4:hover {
+  border-color: var(--pantone-ultimate-gray);
+  box-shadow: 0 4px 16px rgba(147, 149, 151, 0.15);
+}
+
+.card-top-tags {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.label-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  color: white;
+  white-space: nowrap;
+}
+
+.priority-badge-sm {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.badge-q1 {
+  background: #FFE8E6;
+  color: #D32F2F;
+}
+
+.badge-q2 {
+  background: #E8F0FE;
+  color: var(--pantone-classic-blue);
+}
+
+.badge-q3 {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.badge-q4 {
+  background: #EEEEEE;
+  color: #616161;
+}
+
+.task-card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.task-card-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.task-card-img-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--pantone-classic-blue);
+  background: rgba(15, 76, 129, 0.08);
+  border: 1px solid rgba(15, 76, 129, 0.18);
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.card-bottom-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+/* Days Left Badge */
+.due-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text-secondary);
+}
+
+.due-badge.due-today {
+  background: #FFF3CD;
+  color: #856404;
+}
+
+.due-badge.due-soon {
+  background: #E8F4FD;
+  color: var(--pantone-cerulean);
+}
+
+.due-badge.overdue {
+  background: #F8D7DA;
+  color: #721C24;
+  font-weight: 700;
+}
+
+.due-badge.completed {
+  background: #D4EDDA;
+  color: #155724;
+}
+
+.status-select-mini {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
