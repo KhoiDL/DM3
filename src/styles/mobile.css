@@ -377,9 +377,11 @@
   /* ── 5. Notes: stacked layout ── */
   .notes-app {
     grid-template-columns: 1fr !important;
+    height: auto !important;
     min-height: auto !important;
     max-width: 100% !important;
     border-radius: 16px !important;
+    overflow: visible !important;
   }
   .notes-editor,
   .notes-rail {
@@ -390,28 +392,37 @@
     max-height: 36vh !important;
     border-right: none !important;
     border-bottom: 1px solid var(--border-subtle) !important;
+    border-radius: 16px 16px 0 0 !important;
+    overflow: hidden !important;
+  }
+  .notes-editor-pane {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 0 16px 16px !important;
   }
   .notes-toolbar {
-    padding: 8px 10px !important;
-    gap: 4px !important;
+    position: sticky !important;
+    top: 66px !important;
+    z-index: 30 !important;
+    margin: 8px auto 4px !important;
+    max-width: calc(100% - 16px) !important;
+    padding: 6px 8px !important;
+    gap: 3px !important;
     overflow-x: auto !important;
     flex-wrap: nowrap !important;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
   .notes-toolbar::-webkit-scrollbar { display: none; }
-  .notes-bookmark-add {
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-  }
-  .notes-bookmark-add input {
-    min-width: 0 !important;
-    flex: 1 1 180px !important;
-    font-size: 16px !important;
-    min-height: 40px !important;
-  }
   .notes-title { font-size: 22px !important; padding: 14px 16px 4px !important; }
   .notes-body { padding: 8px 16px 36px !important; font-size: 16px !important; }
+  .notes-fab {
+    right: max(16px, env(safe-area-inset-right)) !important;
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    width: 46px !important;
+    height: 46px !important;
+  }
 
   /* ── 6. Modals: iOS bottom-sheet (guaranteed header & footer stay on screen) ── */
   .modal-overlay {
@@ -630,7 +641,6 @@
   .form-input,
   .form-textarea,
   .form-select,
-  .notes-rail-search input,
   .search-input,
   .goals-search-input {
     font-size: 16px !important;

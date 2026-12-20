@@ -573,6 +573,13 @@ body.dark-mode .p2-seg-btn.active {
   display: none !important;
 }
 
+/* Lean header-top for Notes view */
+body.is-notes-view .app-header .search-box,
+body.is-notes-view .app-header .btn-archive-header,
+body.is-notes-view #headerPrimaryBtn {
+  display: none !important;
+}
+
 /* Mobile sidebar: slide-off canvas, bottom tab bar instead */
 @media (max-width: 768px) {
   #app-sidebar {

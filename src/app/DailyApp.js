@@ -33,7 +33,8 @@ export class DailyApp {
     this._goalsFilterCat = '';
     this._goalsSearchQuery = '';
     this._goalsSortOrder = 'default';
-    this._notesFolder = 'all';
+    this._notesFolder = 'Notes';
+    this._openNoteFolders = new Set(['Notes']);
     this._notesQuery = '';
     this._selectedNoteId = null;
     this._noteDirty = false;
@@ -354,6 +355,8 @@ export class DailyApp {
     document.querySelectorAll('.view-panel').forEach(panel => {
       panel.classList.toggle('active', panel.id === `view-${viewName}`);
     });
+
+    document.body.classList.toggle('is-notes-view', viewName === 'notes');
 
     const filterBar = document.getElementById('taskFilterBar');
     if (filterBar) filterBar.style.display = (viewName === 'notes' || viewName === 'p2projects') ? 'none' : '';

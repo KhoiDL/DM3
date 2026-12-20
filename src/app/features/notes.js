@@ -109,35 +109,15 @@ export const notesMethods = {
   },
 
   getFilteredNotes() {
-    const q = (this._notesQuery || '').toLowerCase().trim();
-    return this.notes.filter(n => {
-      if (this._notesFolder === 'trash') {
-        if (!n.IsArchived) return false;
-      } else if (n.IsArchived) {
-        return false;
-      }
-      if (this._notesFolder === 'pinned' && !n.IsPinned) return false;
-      if (this._notesFolder === 'bookmarks' && !n.IsBookmark && !(n.Bookmarks && n.Bookmarks.length)) return false;
-      if (this._notesFolder !== 'all' && this._notesFolder !== 'pinned' && this._notesFolder !== 'bookmarks' && this._notesFolder !== 'trash') {
-        if ((n.Folder || 'Notes') !== this._notesFolder) return false;
-      }
-      if (!q) return true;
-      const hay = `${n.Title} ${getDescPlainText(n.Body)} ${(n.Folder || '')} ${(n.Bookmarks || []).map(b => (b.title || '') + ' ' + (b.url || '')).join(' ')}`.toLowerCase();
-      return hay.includes(q);
-    }).sort((a, b) => {
+    return this.notes.filter(n => !n.IsArchived).sort((a, b) => {
       if (!!b.IsPinned - !!a.IsPinned) return (!!b.IsPinned) - (!!a.IsPinned);
       return new Date(b.UpdatedAt || 0) - new Date(a.UpdatedAt || 0);
     });
   },
 
-  onNotesSearch(val) {
-    this._notesQuery = (val || '').toLowerCase().trim();
-    this.renderNotesList();
-    this.renderNotesFolders();
-  },
+  onNotesSearch() {},
 
   renderNotes() {
-    this.renderNotesFolders();
     this.renderNotesList();
     if (this._selectedNoteId && !this.notes.some(n => n.ID === this._selectedNoteId)) {
       this._selectedNoteId = null;
@@ -145,61 +125,105 @@ export const notesMethods = {
     }
   },
 
-  renderNotesFolders() {
-    const wrap = document.getElementById('notesFolders');
-    if (!wrap) return;
-    const active = this.notes.filter(n => !n.IsArchived);
-    const pinned = active.filter(n => n.IsPinned).length;
-    const bookmarks = active.filter(n => n.IsBookmark || (n.Bookmarks && n.Bookmarks.length)).length;
-    const trash = this.notes.filter(n => n.IsArchived).length;
-    const custom = [...new Set(active.map(n => n.Folder || 'Notes'))].sort();
-    const chips = [
-      { id: 'all', label: 'All', count: active.length },
-      { id: 'pinned', label: 'Pinned', count: pinned },
-      { id: 'bookmarks', label: 'Bookmarks', count: bookmarks },
-      ...custom.map(f => ({ id: f, label: f, count: active.filter(n => (n.Folder || 'Notes') === f).length })),
-      { id: 'trash', label: 'Recently Deleted', count: trash }
-    ];
-    wrap.innerHTML = '';
-    chips.forEach(c => {
-      const btn = document.createElement('button');
-      btn.className = 'notes-folder-chip' + (this._notesFolder === c.id ? ' active' : '');
-      btn.innerHTML = `<span>${escapeHtml(c.label)}</span><span class="ncount">${c.count}</span>`;
-      btn.onclick = () => this.setNotesFolder(c.id);
-      wrap.appendChild(btn);
-    });
+  renderNotesFolders() {},
+
+  toggleNoteFolderOpen(folderKey) {
+    if (!this._openNoteFolders) this._openNoteFolders = new Set();
+    if (this._openNoteFolders.has(folderKey)) this._openNoteFolders.delete(folderKey);
+    else this._openNoteFolders = new Set([folderKey]);
+    this.renderNotesList();
   },
 
   setNotesFolder(folder) {
     this.flushNoteSave();
     this._notesFolder = folder;
-    this.renderNotesFolders();
+    this._openNoteFolders = new Set([folder]);
     this.renderNotesList();
   },
 
   renderNotesList() {
     const list = document.getElementById('notesList');
     if (!list) return;
-    const notes = this.getFilteredNotes();
-    if (!notes.length) {
-      list.innerHTML = `<div class="notes-empty-list">${this._notesFolder === 'trash' ? 'Recently Deleted is empty.' : 'No notes yet. Create one to begin.'}</div>`;
+    if (!this._openNoteFolders) this._openNoteFolders = new Set(['Notes']);
+
+    const active = this.notes.filter(n => !n.IsArchived);
+    const archived = this.notes.filter(n => n.IsArchived).sort((a, b) => new Date(b.UpdatedAt || 0) - new Date(a.UpdatedAt || 0));
+
+    if (!active.length && !archived.length) {
+      list.innerHTML = '<div class="notes-empty-list">No notes yet. Click + to create one.</div>';
       return;
     }
-    list.innerHTML = '';
-    notes.forEach(n => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'notes-list-item' + (n.ID === this._selectedNoteId ? ' active' : '');
-      const snippet = getDescPlainText(n.Body) || (n.Bookmarks && n.Bookmarks[0] ? n.Bookmarks[0].url : 'No additional text');
-      const when = this.formatNoteWhen(n.UpdatedAt);
-      btn.innerHTML = `
-        <div class="notes-list-title">${n.IsPinned ? '<span class="pin-dot">📌</span>' : ''}${escapeHtml(n.Title || 'New Note')}</div>
-        <div class="notes-list-snippet">${escapeHtml(snippet)}</div>
-        <div class="notes-list-meta"><span>${escapeHtml(when)}</span>${n.IsBookmark || (n.Bookmarks && n.Bookmarks.length) ? '<span>Bookmark</span>' : ''}<span>${escapeHtml(n.Folder || 'Notes')}</span></div>
-      `;
-      btn.onclick = () => this.openNote(n.ID);
-      list.appendChild(btn);
+
+    const groups = new Map();
+    active.forEach(n => {
+      const folder = (n.Folder || 'Notes').trim() || 'Notes';
+      if (!groups.has(folder)) groups.set(folder, []);
+      groups.get(folder).push(n);
     });
+
+    const sortedFolders = [...groups.keys()].sort((a, b) => {
+      if (a === 'Notes') return -1;
+      if (b === 'Notes') return 1;
+      return a.localeCompare(b);
+    });
+
+    list.innerHTML = '';
+
+    const appendFolderGroup = (folderKey, label, folderNotes, isTrash = false) => {
+      folderNotes.sort((a, b) => {
+        if (!!b.IsPinned - !!a.IsPinned) return (!!b.IsPinned) - (!!a.IsPinned);
+        return new Date(b.UpdatedAt || 0) - new Date(a.UpdatedAt || 0);
+      });
+
+      const isOpen = this._openNoteFolders.has(folderKey);
+      const groupEl = document.createElement('div');
+      groupEl.className = 'notes-folder-group' + (isOpen ? ' is-open' : '') + (isTrash ? ' is-trash' : '');
+
+      const headerBtn = document.createElement('button');
+      headerBtn.type = 'button';
+      headerBtn.className = 'notes-folder-header';
+      headerBtn.innerHTML = `
+        <svg class="notes-folder-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+        <svg class="notes-folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          ${isTrash
+            ? '<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>'
+            : '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>'}
+        </svg>
+        <span class="notes-folder-name">${escapeHtml(label)}</span>
+        <span class="notes-folder-count">${folderNotes.length}</span>
+      `;
+      headerBtn.onclick = () => this.toggleNoteFolderOpen(folderKey);
+      groupEl.appendChild(headerBtn);
+
+      if (isOpen) {
+        const itemsWrap = document.createElement('div');
+        itemsWrap.className = 'notes-folder-items';
+        folderNotes.forEach(n => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'notes-list-item' + (n.ID === this._selectedNoteId ? ' active' : '');
+          const snippet = getDescPlainText(n.Body) || 'No additional text';
+          const when = this.formatNoteWhen(n.UpdatedAt);
+          btn.innerHTML = `
+            <div class="notes-list-title">${n.IsPinned ? '<span class="pin-dot">📌</span>' : ''}${escapeHtml(n.Title || 'New Note')}</div>
+            <div class="notes-list-snippet">${escapeHtml(snippet)}</div>
+            <div class="notes-list-meta"><span>${escapeHtml(when)}</span></div>
+          `;
+          btn.onclick = () => this.openNote(n.ID);
+          itemsWrap.appendChild(btn);
+        });
+        groupEl.appendChild(itemsWrap);
+      }
+
+      list.appendChild(groupEl);
+    };
+
+    sortedFolders.forEach(f => appendFolderGroup(f, f, groups.get(f), false));
+    if (archived.length) {
+      appendFolderGroup('__trash__', 'Recently Deleted', archived, true);
+    }
   },
 
   formatNoteWhen(iso) {
@@ -223,17 +247,19 @@ export const notesMethods = {
   },
 
   createNote() {
-    if (this._notesFolder === 'trash') this._notesFolder = 'all';
     this.flushNoteSave();
     const now = new Date().toISOString();
-    const folder = ['all', 'pinned', 'bookmarks', 'trash'].includes(this._notesFolder) ? 'Notes' : this._notesFolder;
+    const activeNote = this.currentNote();
+    const folder = (activeNote && !activeNote.IsArchived && activeNote.Folder)
+      ? activeNote.Folder
+      : ((!this._notesFolder || ['all', 'pinned', 'bookmarks', 'trash', '__trash__'].includes(this._notesFolder)) ? 'Notes' : this._notesFolder);
     const note = {
       ID: 'note_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       Title: '',
       Body: '',
       Folder: folder,
-      IsPinned: this._notesFolder === 'pinned',
-      IsBookmark: this._notesFolder === 'bookmarks',
+      IsPinned: false,
+      IsBookmark: false,
       Bookmarks: [],
       LinkedNoteIds: [],
       LinkedTaskIds: [],
@@ -242,6 +268,7 @@ export const notesMethods = {
       CreatedAt: now,
       UpdatedAt: now
     };
+    this._openNoteFolders = new Set([folder]);
     this.notes.unshift(note);
     this.persistNoteSave(note);
     this.openNote(note.ID, true);
@@ -258,6 +285,7 @@ export const notesMethods = {
     if (!note) return;
     this._selectedNoteId = noteId;
     this._noteDirty = false;
+    this._openNoteFolders = new Set([note.IsArchived ? '__trash__' : (note.Folder || 'Notes')]);
     this.showNotesEmpty(false);
     const title = document.getElementById('noteTitleInput');
     const body = document.getElementById('noteBodyEditor');
@@ -266,7 +294,6 @@ export const notesMethods = {
     if (body && !isNew) body.innerHTML = note.Body || '';
     if (body && isNew) body.innerHTML = '';
     if (updated) updated.textContent = note.UpdatedAt ? `Edited ${this.formatNoteWhen(note.UpdatedAt)}` : '';
-    this.renderNoteBookmarks(note);
     this.syncNoteChrome(note);
     this.renderNotesList();
     const autosave = document.getElementById('noteAutosaveLabel');
@@ -279,13 +306,11 @@ export const notesMethods = {
 
   syncNoteChrome(note) {
     const pin = document.getElementById('notePinBtn');
-    const bm = document.getElementById('noteBookmarkFlagBtn');
     const trash = document.getElementById('noteTrashBtn');
     if (pin) {
       pin.classList.toggle('on', !!note.IsPinned || !!note.IsArchived);
       pin.title = note.IsArchived ? 'Restore note' : 'Pin';
     }
-    if (bm) bm.classList.toggle('on', !!note.IsBookmark);
     if (trash) trash.title = note.IsArchived ? 'Delete permanently' : 'Move to Recently Deleted';
     const sel = document.getElementById('noteFolderSelect');
     if (sel) {
@@ -293,61 +318,6 @@ export const notesMethods = {
       sel.innerHTML = folders.map(f => `<option value="${escapeHtml(f)}" ${f === (note.Folder || 'Notes') ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('')
         + `<option value="__new__">New folder…</option>`;
     }
-  },
-
-  renderNoteBookmarks(note) {
-    const wrap = document.getElementById('noteBookmarkCards');
-    if (!wrap) return;
-    const items = Array.isArray(note.Bookmarks) ? note.Bookmarks : [];
-    wrap.innerHTML = '';
-    items.forEach((b, idx) => {
-      const url = b.url || '';
-      let host = url;
-      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { }
-      const a = document.createElement('div');
-      a.className = 'notes-bookmark-card';
-      a.innerHTML = `
-        <img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32" alt="">
-        <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;display:flex;min-width:0;flex:1;">
-          <span>${escapeHtml(b.title || host || url)}</span>
-        </a>
-        <button type="button" title="Remove" onclick="event.preventDefault(); app.removeNoteBookmark(${idx})">×</button>
-      `;
-      wrap.appendChild(a);
-    });
-  },
-
-  addNoteBookmark() {
-    const input = document.getElementById('noteBookmarkUrl');
-    const note = this.currentNote();
-    if (!note || !input) return;
-    let url = (input.value || '').trim();
-    if (!url) return;
-    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-    let title = url;
-    try { title = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { }
-    if (!Array.isArray(note.Bookmarks)) note.Bookmarks = [];
-    if (note.Bookmarks.some(b => b.url === url)) {
-      this.showToast('Already saved');
-      input.value = '';
-      return;
-    }
-    note.Bookmarks.push({ url, title });
-    note.IsBookmark = true;
-    input.value = '';
-    this.renderNoteBookmarks(note);
-    this.syncNoteChrome(note);
-    this.onNoteEditorChange();
-  },
-
-  removeNoteBookmark(idx) {
-    const note = this.currentNote();
-    if (!note || !Array.isArray(note.Bookmarks)) return;
-    note.Bookmarks.splice(idx, 1);
-    if (!note.Bookmarks.length) note.IsBookmark = false;
-    this.renderNoteBookmarks(note);
-    this.syncNoteChrome(note);
-    this.onNoteEditorChange();
   },
 
   onNoteEditorChange() {
@@ -388,7 +358,6 @@ export const notesMethods = {
     const updated = document.getElementById('noteUpdatedLabel');
     if (updated) updated.textContent = `Edited ${this.formatNoteWhen(note.UpdatedAt)}`;
     this.renderNotesList();
-    this.renderNotesFolders();
   },
 
   collectNoteLinks(note) {
@@ -411,15 +380,6 @@ export const notesMethods = {
     this.flushNoteSave();
   },
 
-  toggleNoteBookmarkFlag() {
-    const note = this.currentNote();
-    if (!note) return;
-    note.IsBookmark = !note.IsBookmark;
-    this.syncNoteChrome(note);
-    this._noteDirty = true;
-    this.flushNoteSave();
-  },
-
   noteChangeFolder(val) {
     const note = this.currentNote();
     if (!note) return;
@@ -433,6 +393,7 @@ export const notesMethods = {
     } else {
       note.Folder = val;
     }
+    this._openNoteFolders = new Set([note.Folder]);
     this._noteDirty = true;
     this.flushNoteSave();
     this.syncNoteChrome(note);
@@ -494,11 +455,38 @@ export const notesMethods = {
     this.noteCmd('fontSize', size);
   },
 
+  toggleNoteColorMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('noteColorMenu');
+    const btn = document.getElementById('noteColorBtn');
+    if (!menu || !btn) return;
+    const isOpen = menu.classList.contains('open');
+    if (isOpen) {
+      menu.classList.remove('open');
+      return;
+    }
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) this._noteRange = sel.getRangeAt(0).cloneRange();
+    const rect = btn.getBoundingClientRect();
+    menu.style.left = Math.min(Math.max(8, rect.left), window.innerWidth - 190) + 'px';
+    menu.style.top = (rect.bottom + 8) + 'px';
+    menu.classList.add('open');
+  },
+
   noteSetColor(color) {
+    if (this._noteRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(this._noteRange);
+      this._noteRange = null;
+    }
     this.noteCmd('foreColor', color);
+    const preview = document.getElementById('noteColorPreviewDot');
+    if (preview) preview.style.background = color;
     document.querySelectorAll('.notes-color-dot').forEach(d => {
       d.classList.toggle('active', d.dataset.color === color);
     });
+    document.getElementById('noteColorMenu')?.classList.remove('open');
   },
 
   noteUpdateToolbarState() {
@@ -522,7 +510,8 @@ export const notesMethods = {
     }
   },
 
-  noteOpenLinkPrompt() {
+  noteOpenLinkPrompt(e) {
+    if (e) e.stopPropagation();
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0) this._noteRange = sel.getRangeAt(0).cloneRange();
     const prompt = document.getElementById('noteLinkPrompt');
@@ -530,15 +519,23 @@ export const notesMethods = {
     document.getElementById('noteLinkText').value = sel ? sel.toString() : '';
     document.getElementById('noteLinkUrl').value = '';
     prompt.classList.add('open');
-    prompt.style.left = '40%';
-    prompt.style.top = '120px';
-    document.getElementById('noteLinkUrl').focus();
+    const btn = document.getElementById('noteLinkBtn');
+    if (btn) {
+      const rect = btn.getBoundingClientRect();
+      prompt.style.left = Math.min(rect.left, window.innerWidth - 300) + 'px';
+      prompt.style.top = (rect.bottom + 8) + 'px';
+    } else {
+      prompt.style.left = '40%';
+      prompt.style.top = '120px';
+    }
+    setTimeout(() => document.getElementById('noteLinkUrl')?.focus(), 20);
   },
 
   noteInsertLink() {
-    const url = (document.getElementById('noteLinkUrl').value || '').trim();
+    let url = (document.getElementById('noteLinkUrl').value || '').trim();
     const text = (document.getElementById('noteLinkText').value || '').trim();
     if (!url) { this.noteCancelLink(); return; }
+    if (!/^(https?:\/\/|mailto:|#)/i.test(url)) url = 'https://' + url;
     const editor = this.noteFocusBody();
     if (!editor) return;
     if (this._noteRange) {
@@ -547,15 +544,13 @@ export const notesMethods = {
       sel.addRange(this._noteRange);
     }
     const selText = window.getSelection().toString();
-    if (selText) document.execCommand('createLink', false, url);
-    else {
-      const a = document.createElement('a');
-      a.href = url;
-      a.textContent = text || url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.execCommand('insertHTML', false, a.outerHTML);
-    }
+    const linkLabel = text || selText || url;
+    const a = document.createElement('a');
+    a.href = url;
+    a.textContent = linkLabel;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.execCommand('insertHTML', false, a.outerHTML + '&#8203;');
     this.noteCancelLink();
     this.onNoteEditorChange();
   },
@@ -707,12 +702,27 @@ export const notesMethods = {
     });
     body.addEventListener('paste', (e) => {
       const items = e.clipboardData && e.clipboardData.items;
-      if (!items) return;
-      for (const item of items) {
-        if (item.type && item.type.startsWith('image/')) {
-          e.preventDefault();
-          this.noteInsertImageFile(item.getAsFile());
+      if (items) {
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            e.preventDefault();
+            this.noteInsertImageFile(item.getAsFile());
+            return;
+          }
         }
+      }
+      const pastedText = (e.clipboardData?.getData('text/plain') || '').trim();
+      if (/^https?:\/\/[^\s<>"]+$/i.test(pastedText)) {
+        e.preventDefault();
+        const sel = window.getSelection();
+        const selText = sel ? sel.toString().trim() : '';
+        const a = document.createElement('a');
+        a.href = pastedText;
+        a.textContent = selText || pastedText;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.execCommand('insertHTML', false, a.outerHTML + '&#8203;');
+        this.onNoteEditorChange();
       }
     });
   }

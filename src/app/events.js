@@ -16,11 +16,13 @@ export function registerGlobalEvents(app) {
       const notePrompt = document.getElementById('noteLinkPrompt');
       const noteTaskPicker = document.getElementById('noteTaskPickerDropdown');
       const noteNotePicker = document.getElementById('noteNotePickerDropdown');
+      const noteColorMenu = document.getElementById('noteColorMenu');
       if (picker && picker.classList.contains('open')) { picker.classList.remove('open'); return; }
       if (prompt && prompt.classList.contains('open')) { if (app && app.rteCancelLink) app.rteCancelLink(); return; }
       if (notePrompt && notePrompt.classList.contains('open')) { if (app && app.noteCancelLink) app.noteCancelLink(); return; }
       if (noteTaskPicker && noteTaskPicker.classList.contains('open')) { noteTaskPicker.classList.remove('open'); return; }
       if (noteNotePicker && noteNotePicker.classList.contains('open')) { noteNotePicker.classList.remove('open'); return; }
+      if (noteColorMenu && noteColorMenu.classList.contains('open')) { noteColorMenu.classList.remove('open'); return; }
 
       const statusMenu = document.getElementById('taskStatusMenu');
       if (statusMenu && statusMenu.classList.contains('open')) { statusMenu.classList.remove('open'); return; }
@@ -75,7 +77,14 @@ export function registerGlobalEvents(app) {
     if (noteNotePicker && noteNotePicker.classList.contains('open') && !noteNotePicker.contains(e.target)) {
       noteNotePicker.classList.remove('open');
     }
-    if (notePrompt && notePrompt.classList.contains('open') && !notePrompt.contains(e.target)) {
+    const noteColorMenu = document.getElementById('noteColorMenu');
+    const noteColorBtn = document.getElementById('noteColorBtn');
+    if (noteColorMenu && noteColorMenu.classList.contains('open') && (!noteColorBtn || !noteColorBtn.contains(e.target)) && !noteColorMenu.contains(e.target)) {
+      noteColorMenu.classList.remove('open');
+    }
+
+    const noteLinkBtn = document.getElementById('noteLinkBtn');
+    if (notePrompt && notePrompt.classList.contains('open') && (!noteLinkBtn || !noteLinkBtn.contains(e.target)) && !notePrompt.contains(e.target)) {
       if (app && app.noteCancelLink) app.noteCancelLink();
     }
 
