@@ -1716,6 +1716,7 @@ export const projectsP2Methods = {
         const parentSel = document.getElementById('taskParentId');
         if (parentSel) parentSel.value = parentId;
       }
+      if (this.refreshTaskEntryPreviews) this.refreshTaskEntryPreviews();
     }, 50);
   },
 
@@ -1729,6 +1730,7 @@ export const projectsP2Methods = {
       }
       const ppsel = document.getElementById('taskParentId');
       if (ppsel) ppsel.value = parentTaskId;
+      if (this.refreshTaskEntryPreviews) this.refreshTaskEntryPreviews();
     }, 50);
   },
 

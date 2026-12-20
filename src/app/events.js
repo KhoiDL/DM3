@@ -22,6 +22,9 @@ export function registerGlobalEvents(app) {
       if (noteTaskPicker && noteTaskPicker.classList.contains('open')) { noteTaskPicker.classList.remove('open'); return; }
       if (noteNotePicker && noteNotePicker.classList.contains('open')) { noteNotePicker.classList.remove('open'); return; }
 
+      const statusMenu = document.getElementById('taskStatusMenu');
+      if (statusMenu && statusMenu.classList.contains('open')) { statusMenu.classList.remove('open'); return; }
+
       const taskModal = document.getElementById('taskModal');
       if (taskModal && taskModal.classList.contains('active')) {
         if (app && app.closeModal) {
@@ -41,6 +44,12 @@ export function registerGlobalEvents(app) {
   });
 
   document.addEventListener('click', (e) => {
+    const statusMenu = document.getElementById('taskStatusMenu');
+    const statusWrap = document.getElementById('taskStatusDropdownWrap');
+    if (statusMenu && statusMenu.classList.contains('open') && statusWrap && !statusWrap.contains(e.target)) {
+      statusMenu.classList.remove('open');
+    }
+
     const mPicker = document.getElementById('milestoneTaskPicker');
     if (mPicker && mPicker.style.display !== 'none' && !mPicker.contains(e.target) && !e.target.closest('.btn-milestone-link-task')) {
       mPicker.style.display = 'none';

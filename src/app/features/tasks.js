@@ -21,11 +21,10 @@ export const tasksMethods = {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => this.saveFormDraft());
     });
-    const swatches = document.getElementById('colorSwatches');
-    if (swatches) {
-      swatches.addEventListener('click', () => {
-        setTimeout(() => this.saveFormDraft(), 50);
-      });
+    const taskForm = document.getElementById('taskForm');
+    if (taskForm) {
+      taskForm.addEventListener('input', () => this.refreshTaskEntryPreviews());
+      taskForm.addEventListener('change', () => this.refreshTaskEntryPreviews());
     }
     this._draftListenersAttached = true;
   },
@@ -396,6 +395,7 @@ export const tasksMethods = {
 
   buildColorSwatches() {
     const container = document.getElementById('colorSwatches');
+    if (!container) return;
     container.innerHTML = '';
 
     PANTONE_PALETTE.forEach((color, idx) => {
@@ -418,7 +418,7 @@ export const tasksMethods = {
 
   selectColorSwatch(hex) {
     const colorInput = document.getElementById('taskLabelColor');
-    colorInput.value = hex || '#0071e3';
+    if (colorInput) colorInput.value = hex || '#0071e3';
 
     document.querySelectorAll('.color-swatch').forEach(s => {
       if (s.style.backgroundColor === hex || s.style.backgroundColor.toLowerCase() === hex.toLowerCase()) {
@@ -1403,8 +1403,9 @@ export const tasksMethods = {
     if (window.gcalSync) window.gcalSync.updateTaskModalUI(null);
     // Reset project/parent/deps fields for new task
     this._populateTaskModalProjectFields(null);
+    this.resetTaskModalEntries();
     document.getElementById('taskModal').classList.add('active');
-    document.getElementById('taskTitle').focus();
+    this.toggleTaskEntry('title', true);
   },
 
   openEditModal(taskId) {
@@ -1455,7 +1456,169 @@ export const tasksMethods = {
     if (window.gcalSync) window.gcalSync.updateTaskModalUI(task.ID);
     // Populate project/parent/depends fields
     this._populateTaskModalProjectFields(task);
+    this.resetTaskModalEntries();
     document.getElementById('taskModal').classList.add('active');
+  },
+
+  _hasTaskEntryValue(entryKey) {
+    switch (entryKey) {
+      case 'title':
+        return !!(document.getElementById('taskTitle')?.value || '').trim();
+      case 'description': {
+        const plain = getDescPlainText(document.getElementById('taskDescription')?.innerHTML || '');
+        const imgs = Array.isArray(this.modalImages) ? this.modalImages.length : 0;
+        return !!(plain || imgs > 0);
+      }
+      case 'acceptance':
+        return !!(document.getElementById('taskAcceptanceCriteria')?.value || '').trim();
+      case 'deps':
+        return Array.isArray(window._currentDepsSelection) && window._currentDepsSelection.length > 0;
+      case 'dueDate':
+        return !!(document.getElementById('taskDueDate')?.value || '').trim();
+      case 'startDate':
+        return !!(document.getElementById('taskStartDate')?.value || '').trim();
+      case 'assignee':
+        return !!(document.getElementById('taskAssignee')?.value || '').trim();
+      case 'priority':
+        return !!(document.getElementById('taskPriority')?.value || '').trim();
+      case 'label':
+        return !!(document.getElementById('taskLabel')?.value || '').trim();
+      case 'project':
+        return !!(document.getElementById('taskProjectId')?.value || '').trim();
+      case 'parent':
+        return !!(document.getElementById('taskParentId')?.value || '').trim();
+      default:
+        return false;
+    }
+  },
+
+  toggleTaskEntry(entryKey, forceOpen = null) {
+    const field = document.querySelector(`#taskModal .entry-field[data-entry="${entryKey}"]`);
+    if (!field) return;
+    const willOpen = forceOpen !== null ? !!forceOpen : !field.classList.contains('is-open');
+    if (willOpen) {
+      document.querySelectorAll('#taskModal .entry-field.is-open').forEach(other => {
+        const otherKey = other.dataset.entry;
+        if (otherKey && otherKey !== entryKey && !this._hasTaskEntryValue(otherKey)) {
+          other.classList.remove('is-open');
+        }
+      });
+    }
+    field.classList.toggle('is-open', willOpen);
+    if (willOpen) {
+      const candidates = [...field.querySelectorAll('.entry-box input:not([type="hidden"]):not([type="file"]), .entry-box select, .entry-box textarea, .entry-box [contenteditable="true"]')];
+      const target = candidates.find(el => !el.closest('.task-link-picker-dropdown') && el.offsetParent !== null) || candidates[0];
+      if (target) {
+        if (typeof target.focus === 'function') target.focus();
+        if (target.isContentEditable && typeof window.getSelection === 'function' && typeof document.createRange === 'function') {
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            range.collapse(false);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          } catch (e) {}
+        }
+        const isPicker = target.tagName === 'SELECT' || (target.tagName === 'INPUT' && target.type === 'date');
+        if (isPicker && typeof target.showPicker === 'function') {
+          try { target.showPicker(); } catch (e) {}
+        }
+      }
+    }
+  },
+
+  resetTaskModalEntries() {
+    document.querySelectorAll('#taskModal .entry-field.is-open').forEach(el => {
+      el.classList.remove('is-open');
+    });
+    const menu = document.getElementById('taskStatusMenu');
+    if (menu) menu.classList.remove('open');
+    this.updateTaskStatusUI();
+    this.refreshTaskEntryPreviews();
+  },
+
+  toggleTaskStatusMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('taskStatusMenu');
+    if (!menu) return;
+    menu.classList.toggle('open');
+  },
+
+  selectTaskStatus(status) {
+    const sel = document.getElementById('taskStatus');
+    if (sel) sel.value = status;
+    const menu = document.getElementById('taskStatusMenu');
+    if (menu) menu.classList.remove('open');
+    this.updateTaskStatusUI();
+    this.saveFormDraft();
+  },
+
+  updateTaskStatusUI() {
+    const status = document.getElementById('taskStatus')?.value || 'To do';
+    const metaMap = {
+      'To do': { label: 'To do', color: 'var(--status-todo)' },
+      'Inprogress': { label: 'Inprogress', color: 'var(--status-inprogress)' },
+      'Late': { label: 'Late', color: 'var(--status-late)' },
+      'ReadytoDeploy': { label: 'Monitor', color: 'var(--status-readytodeploy)' },
+      'Done': { label: 'Done', color: '#15803D' },
+    };
+    const info = metaMap[status] || metaMap['To do'];
+    const rowEl = document.querySelector('#taskModal .task-status-bar-row');
+    if (rowEl) rowEl.setAttribute('data-status', status);
+    const btnStrip = document.getElementById('taskStatusBtnStrip');
+    if (btnStrip) btnStrip.style.background = info.color;
+    const btnDot = document.getElementById('taskStatusBtnDot');
+    if (btnDot) btnDot.style.background = '#fff';
+    const btnText = document.getElementById('taskStatusBtnText');
+    if (btnText) btnText.textContent = info.label;
+
+    document.querySelectorAll('#taskStatusMenu .task-status-option').forEach(opt => {
+      opt.classList.toggle('active', opt.dataset.status === status);
+    });
+  },
+
+  refreshTaskEntryPreviews() {
+    const setPreview = (id, text, emptyFallback) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const clean = (text || '').trim();
+      el.textContent = clean || emptyFallback;
+      el.classList.toggle('is-empty', !clean);
+    };
+
+    const title = document.getElementById('taskTitle')?.value || '';
+    setPreview('preview-taskTitle', title, 'Untitled task');
+
+    const descHtml = document.getElementById('taskDescription')?.innerHTML || '';
+    const descPlain = getDescPlainText(descHtml);
+    const imgCount = Array.isArray(this.modalImages) ? this.modalImages.length : 0;
+    const descPreview = descPlain || (imgCount > 0 ? `${imgCount} image${imgCount > 1 ? 's' : ''} attached` : '');
+    setPreview('preview-taskDescription', descPreview, 'Add description...');
+
+    setPreview('preview-taskDueDate', document.getElementById('taskDueDate')?.value || '', 'No date');
+    setPreview('preview-taskStartDate', document.getElementById('taskStartDate')?.value || '', 'No date');
+    setPreview('preview-taskAssignee', document.getElementById('taskAssignee')?.value || '', 'Unassigned');
+
+    const prio = document.getElementById('taskPriority')?.value || 'Q2';
+    setPreview('preview-taskPriority', prio, 'Q2');
+
+    const lbl = document.getElementById('taskLabel')?.value || '';
+    setPreview('preview-taskLabel', lbl, 'General');
+
+    const projSel = document.getElementById('taskProjectId');
+    const projText = (projSel && projSel.value) ? (projSel.options[projSel.selectedIndex]?.textContent || '') : '';
+    setPreview('preview-taskProjectId', projText, 'No Project');
+
+    const parentSel = document.getElementById('taskParentId');
+    const parentText = (parentSel && parentSel.value) ? (parentSel.options[parentSel.selectedIndex]?.textContent || '') : '';
+    setPreview('preview-taskParentId', parentText, 'None');
+
+    const ac = document.getElementById('taskAcceptanceCriteria')?.value || '';
+    setPreview('preview-taskAcceptanceCriteria', ac, 'Add criteria...');
+
+    const depsCount = Array.isArray(window._currentDepsSelection) ? window._currentDepsSelection.length : 0;
+    setPreview('preview-taskDeps', depsCount > 0 ? `${depsCount} task${depsCount > 1 ? 's' : ''}` : '', 'None');
   },
 
   closeModal(clearDraft = false) {
@@ -1523,6 +1686,17 @@ export const tasksMethods = {
     if (typeof getCurrentAuthUser() !== 'undefined' && !getCurrentAuthUser()) {
       this.showToast('Please sign in to save tasks', 'warning');
       if (typeof openAuthModal === 'function') openAuthModal();
+      return;
+    }
+    const titleInput = document.getElementById('taskTitle');
+    if (titleInput && !titleInput.value.trim()) {
+      this.toggleTaskEntry('title', true);
+      this.showToast('Please enter a Task Name', 'warning');
+      return;
+    }
+    if (!this.validateTaskDates()) {
+      this.toggleTaskEntry('startDate', true);
+      this.showToast('Start date cannot be after Due date', 'warning');
       return;
     }
     const id = document.getElementById('taskId').value;
