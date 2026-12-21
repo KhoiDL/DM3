@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js';
+import { startAuthDashboardAnim, stopAuthDashboardAnim } from './authDashboardAnim.js';
 
 let currentAuthUser = null;
 let currentAuthEmail = null;
@@ -24,12 +25,12 @@ export function switchAuthTab(mode) {
   if (mode === 'signup') {
     if (tabIn) tabIn.classList.remove('active');
     if (tabUp) tabUp.classList.add('active');
-    if (title) title.textContent = 'Create Supabase Account';
+    if (title) title.textContent = 'Create Account';
     if (submitBtn) submitBtn.textContent = 'Sign Up';
   } else {
     if (tabUp) tabUp.classList.remove('active');
     if (tabIn) tabIn.classList.add('active');
-    if (title) title.textContent = 'Sign In to Daily Mgmt';
+    if (title) title.textContent = 'Daily Management';
     if (submitBtn) submitBtn.textContent = 'Sign In';
   }
 }
@@ -116,11 +117,20 @@ export async function handleSupabaseSignOut() {
 }
 
 export function openAuthModal() {
+  document.body.classList.add('auth-locked');
   const m = document.getElementById('authModal');
   if (m) m.style.display = 'flex';
+  startAuthDashboardAnim();
 }
 
 export function closeAuthModal() {
+  // Visitors must remain on the landing page until successfully signed in
+  if (!currentAuthUser) {
+    openAuthModal();
+    return;
+  }
+  stopAuthDashboardAnim();
+  document.body.classList.remove('auth-locked');
   const m = document.getElementById('authModal');
   if (m) m.style.display = 'none';
 }
@@ -161,7 +171,11 @@ export function updateAuthUI() {
 }
 
 export async function initAuthSession() {
-  if (!supabase) return;
+  if (!supabase) {
+    openAuthModal();
+    updateAuthUI();
+    return;
+  }
 
   const { data: { session } } = await supabase.auth.getSession();
   if (session && session.user) {

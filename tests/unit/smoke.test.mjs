@@ -119,7 +119,7 @@ const requiredMethods = [
   'applyFilters', 'toggleDarkMode', 'toggleSidebar', 'renderAll', 'initNoteEditorExtras',
   'renderP2Gantt', 'renderGoals', 'renderNotes', 'exportGanttPNG', 'exportGanttPDF', 'exportGanttExcel',
   'toggleTaskEntry', 'resetTaskModalEntries', 'toggleTaskStatusMenu', 'selectTaskStatus',
-  'updateTaskStatusUI', 'refreshTaskEntryPreviews',
+  'updateTaskStatusUI', 'refreshTaskEntryPreviews', 'rteToggleChecklist', 'noteToggleChecklist',
 ];
 for (const method of requiredMethods) {
   assert.equal(typeof app[method], 'function', `Missing DailyApp method: ${method}`);

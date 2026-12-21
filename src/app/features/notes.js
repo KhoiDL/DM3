@@ -1,4 +1,5 @@
 import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
+import { toggleChecklistInEditor, handleChecklistKeydown } from '../../lib/checklist.js';
 import { getCurrentAuthUser } from '../../services/auth.js';
 
 export const notesMethods = {
@@ -497,7 +498,19 @@ export const notesMethods = {
     });
   },
 
+  noteToggleChecklist() {
+    const editor = document.getElementById('noteBodyEditor');
+    if (!editor) return;
+    toggleChecklistInEditor(editor);
+    this.onNoteEditorChange();
+  },
+
   noteHandleKeydown(e) {
+    const editor = document.getElementById('noteBodyEditor');
+    if (handleChecklistKeydown(e, editor)) {
+      this.onNoteEditorChange();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
       if (e.key === 'b' || e.key === 'B') { e.preventDefault(); this.noteCmd('bold'); return; }
       if (e.key === 'i' || e.key === 'I') { e.preventDefault(); this.noteCmd('italic'); return; }

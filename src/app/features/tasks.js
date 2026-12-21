@@ -1,5 +1,6 @@
 import { PANTONE_PALETTE, INITIAL_SAMPLE_TASKS, getDateOffset } from '../../lib/constants.js';
 import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
+import { toggleChecklistInEditor, handleChecklistKeydown, setRichEditorContent } from '../../lib/checklist.js';
 import { getCurrentAuthUser, openAuthModal } from '../../services/auth.js';
 import { gcalSync } from '../../services/gcalSync.js';
 
@@ -1081,12 +1082,25 @@ export const tasksMethods = {
    */
 
   rteCmd(command, value = null) {
-    const editor = document.getElementById('taskDescription');
+    return this.rteCmdOn('taskDescription', command, value);
+  },
+
+  rteCmdOn(editorId, command, value = null) {
+    const editor = document.getElementById(editorId);
     if (!editor) return;
     editor.focus();
     document.execCommand(command, false, value);
-    this.rteUpdateToolbarState();
+    if (editorId === 'taskDescription') this.rteUpdateToolbarState();
     this.saveFormDraft();
+    this.refreshTaskEntryPreviews();
+  },
+
+  rteToggleChecklist(editorId = 'taskDescription') {
+    const editor = document.getElementById(editorId);
+    if (!editor) return;
+    toggleChecklistInEditor(editor);
+    this.saveFormDraft();
+    this.refreshTaskEntryPreviews();
   },
 
   /** Update active state on toolbar buttons based on current selection. */
@@ -1111,19 +1125,21 @@ export const tasksMethods = {
    *  - Tab → indent list item; Shift+Tab → outdent
    */
 
-  rteHandleKeydown(e) {
+  rteHandleKeydown(e, editorId = 'taskDescription') {
+    const editor = document.getElementById(editorId);
+    if (handleChecklistKeydown(e, editor)) {
+      this.saveFormDraft();
+      this.refreshTaskEntryPreviews();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
-      if (e.key === 'b' || e.key === 'B') { e.preventDefault(); this.rteCmd('bold'); return; }
-      if (e.key === 'i' || e.key === 'I') { e.preventDefault(); this.rteCmd('italic'); return; }
-      if (e.key === 'u' || e.key === 'U') { e.preventDefault(); this.rteCmd('underline'); return; }
+      if (e.key === 'b' || e.key === 'B') { e.preventDefault(); this.rteCmdOn(editorId, 'bold'); return; }
+      if (e.key === 'i' || e.key === 'I') { e.preventDefault(); this.rteCmdOn(editorId, 'italic'); return; }
+      if (e.key === 'u' || e.key === 'U') { e.preventDefault(); this.rteCmdOn(editorId, 'underline'); return; }
     }
     if (e.key === 'Tab') {
       e.preventDefault();
-      if (e.shiftKey) {
-        this.rteCmd('outdent');
-      } else {
-        this.rteCmd('indent');
-      }
+      this.rteCmdOn(editorId, e.shiftKey ? 'outdent' : 'indent');
     }
   },
 
@@ -1292,6 +1308,7 @@ export const tasksMethods = {
     const taskId = document.getElementById('taskId') ? document.getElementById('taskId').value : '';
     const titleEl = document.getElementById('taskTitle');
     const descEl = document.getElementById('taskDescription');
+    const acEl = document.getElementById('taskAcceptanceCriteria');
     const dueEl = document.getElementById('taskDueDate');
     const statusEl = document.getElementById('taskStatus');
     const priorityEl = document.getElementById('taskPriority');
@@ -1307,6 +1324,7 @@ export const tasksMethods = {
       taskId: taskId || '',
       title: titleEl.value,
       description: descValue,
+      acceptanceCriteria: acEl ? (acEl.innerHTML || '') : '',
       dueDate: dueEl ? dueEl.value : '',
       status: statusEl ? statusEl.value : 'To do',
       priority: priorityEl ? priorityEl.value : 'Q2',
@@ -1456,6 +1474,10 @@ export const tasksMethods = {
     if (window.gcalSync) window.gcalSync.updateTaskModalUI(task.ID);
     // Populate project/parent/depends fields
     this._populateTaskModalProjectFields(task);
+    if (hasTaskDraft && draft.acceptanceCriteria !== undefined) {
+      const acEl = document.getElementById('taskAcceptanceCriteria');
+      if (acEl) setRichEditorContent(acEl, draft.acceptanceCriteria, escapeHtml);
+    }
     this.resetTaskModalEntries();
     document.getElementById('taskModal').classList.add('active');
   },
@@ -1470,7 +1492,7 @@ export const tasksMethods = {
         return !!(plain || imgs > 0);
       }
       case 'acceptance':
-        return !!(document.getElementById('taskAcceptanceCriteria')?.value || '').trim();
+        return !!getDescPlainText(document.getElementById('taskAcceptanceCriteria')?.innerHTML || '');
       case 'deps':
         return Array.isArray(window._currentDepsSelection) && window._currentDepsSelection.length > 0;
       case 'dueDate':
@@ -1499,7 +1521,7 @@ export const tasksMethods = {
     if (willOpen) {
       document.querySelectorAll('#taskModal .entry-field.is-open').forEach(other => {
         const otherKey = other.dataset.entry;
-        if (otherKey && otherKey !== entryKey && !this._hasTaskEntryValue(otherKey)) {
+        if (otherKey && otherKey !== entryKey && otherKey !== 'description' && !this._hasTaskEntryValue(otherKey)) {
           other.classList.remove('is-open');
         }
       });
@@ -1532,6 +1554,8 @@ export const tasksMethods = {
     document.querySelectorAll('#taskModal .entry-field.is-open').forEach(el => {
       el.classList.remove('is-open');
     });
+    const descField = document.querySelector('#taskModal .entry-field[data-entry="description"]');
+    if (descField) descField.classList.add('is-open');
     const menu = document.getElementById('taskStatusMenu');
     if (menu) menu.classList.remove('open');
     this.updateTaskStatusUI();
@@ -1614,7 +1638,7 @@ export const tasksMethods = {
     const parentText = (parentSel && parentSel.value) ? (parentSel.options[parentSel.selectedIndex]?.textContent || '') : '';
     setPreview('preview-taskParentId', parentText, 'None');
 
-    const ac = document.getElementById('taskAcceptanceCriteria')?.value || '';
+    const ac = getDescPlainText(document.getElementById('taskAcceptanceCriteria')?.innerHTML || '');
     setPreview('preview-taskAcceptanceCriteria', ac, 'Add criteria...');
 
     const depsCount = Array.isArray(window._currentDepsSelection) ? window._currentDepsSelection.length : 0;
@@ -1674,7 +1698,7 @@ export const tasksMethods = {
       Assignee: (document.getElementById('taskAssignee')?.value || '').trim(),
       SortOrder: existing ? (existing.SortOrder ?? null) : null,
       StartDate: document.getElementById('taskStartDate')?.value || '',
-      AcceptanceCriteria: (document.getElementById('taskAcceptanceCriteria')?.value || '').trim(),
+      AcceptanceCriteria: (document.getElementById('taskAcceptanceCriteria')?.innerHTML || '').trim(),
       IsMilestone: existing ? !!existing.IsMilestone : false,
       BaselineStart: existing ? (existing.BaselineStart || '') : '',
       BaselineDue: existing ? (existing.BaselineDue || '') : ''

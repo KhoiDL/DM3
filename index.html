@@ -17,7 +17,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 
-<body>
+<body class="auth-locked">
   <!-- Sidebar backdrop (mobile) -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="app.closeMobileSidebar()"></div>
 
@@ -802,6 +802,15 @@
                       stroke="none">1</text>
                   </svg>
                 </button>
+                <button type="button" class="rte-btn" title="Checklist (circular checkbox)" onclick="app.noteToggleChecklist()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="5.5" cy="7.5" r="2.5" />
+                    <line x1="11" y1="7.5" x2="21" y2="7.5" />
+                    <circle cx="5.5" cy="16.5" r="2.5" />
+                    <polyline points="4.3 16.5 5.2 17.4 6.9 15.6" stroke-width="1.8" />
+                    <line x1="11" y1="16.5" x2="21" y2="16.5" />
+                  </svg>
+                </button>
                 <button type="button" class="rte-btn" id="noteLinkBtn" title="Insert link" onclick="app.noteOpenLinkPrompt(event)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
@@ -1258,6 +1267,15 @@
                           <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-linecap="round" />
                         </svg>
                       </button>
+                      <button type="button" class="rte-btn" id="rteChecklist" title="Checklist (circular checkbox)" onclick="app.rteToggleChecklist('taskDescription')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <circle cx="5.5" cy="7.5" r="2.5" />
+                          <line x1="11" y1="7.5" x2="21" y2="7.5" />
+                          <circle cx="5.5" cy="16.5" r="2.5" />
+                          <polyline points="4.3 16.5 5.2 17.4 6.9 15.6" stroke-width="1.8" />
+                          <line x1="11" y1="16.5" x2="21" y2="16.5" />
+                        </svg>
+                      </button>
                       <button type="button" class="rte-btn" title="Indent (sub-list)" onclick="app.rteCmd('indent')">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                           <line x1="3" y1="8" x2="21" y2="8" /><line x1="3" y1="16" x2="21" y2="16" /><polyline points="9 12 13 8 9 4" />
@@ -1330,9 +1348,42 @@
                   </span>
                 </button>
                 <div class="entry-box">
-                  <textarea id="taskAcceptanceCriteria" class="form-input" rows="3"
-                    placeholder="Define done criteria / checklist for this task..."
-                    style="resize:vertical;font-family:inherit;"></textarea>
+                  <div class="rte-wrapper">
+                    <div class="rte-toolbar">
+                      <button type="button" class="rte-btn" title="Bold" onclick="app.rteCmdOn('taskAcceptanceCriteria', 'bold')"><strong>B</strong></button>
+                      <button type="button" class="rte-btn" title="Italic" onclick="app.rteCmdOn('taskAcceptanceCriteria', 'italic')"><em>I</em></button>
+                      <button type="button" class="rte-btn" title="Underline" onclick="app.rteCmdOn('taskAcceptanceCriteria', 'underline')"><u>U</u></button>
+                      <div class="rte-sep"></div>
+                      <button type="button" class="rte-btn" title="Bullet list" onclick="app.rteCmdOn('taskAcceptanceCriteria', 'insertUnorderedList')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <line x1="9" y1="6" x2="20" y2="6" /><line x1="9" y1="12" x2="20" y2="12" /><line x1="9" y1="18" x2="20" y2="18" />
+                          <circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none" />
+                          <circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                          <circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none" />
+                        </svg>
+                      </button>
+                      <button type="button" class="rte-btn" title="Numbered list" onclick="app.rteCmdOn('taskAcceptanceCriteria', 'insertOrderedList')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <line x1="10" y1="6" x2="21" y2="6" /><line x1="10" y1="12" x2="21" y2="12" /><line x1="10" y1="18" x2="21" y2="18" />
+                          <path d="M4 6h1v4" stroke-linecap="round" /><path d="M4 10h2" stroke-linecap="round" />
+                          <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-linecap="round" />
+                        </svg>
+                      </button>
+                      <button type="button" class="rte-btn" title="Checklist (circular checkbox)" onclick="app.rteToggleChecklist('taskAcceptanceCriteria')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <circle cx="5.5" cy="7.5" r="2.5" />
+                          <line x1="11" y1="7.5" x2="21" y2="7.5" />
+                          <circle cx="5.5" cy="16.5" r="2.5" />
+                          <polyline points="4.3 16.5 5.2 17.4 6.9 15.6" stroke-width="1.8" />
+                          <line x1="11" y1="16.5" x2="21" y2="16.5" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div id="taskAcceptanceCriteria" class="rte-editor rte-editor-ac" contenteditable="true"
+                      data-placeholder="Define done criteria / checklist for this task..."
+                      oninput="app.saveFormDraft();app.refreshTaskEntryPreviews()"
+                      onkeydown="app.rteHandleKeydown(event, 'taskAcceptanceCriteria')"></div>
+                  </div>
                 </div>
               </div>
 
@@ -1829,68 +1880,200 @@
 
 
   <!-- =========================================================
-       SUPABASE AUTHENTICATION MODAL (Strict Account Gate)
+       MINIMAL SIGN-IN LANDING PAGE (Full-screen Live Dashboard Backdrop)
        ========================================================= -->
-  <div class="modal-overlay" id="authModal" style="display:none; z-index: 9999;">
-    <div class="modal-sheet" style="max-width: 440px;">
-      <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--pantone-classic-blue)"
-            stroke-width="2.2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <h2 class="modal-title" id="authModalTitle">Sign In to Daily Mgmt</h2>
+  <div class="auth-landing" id="authModal">
+    <!-- Full-screen animated dashboard wall (flat solid app colors, zero gradients) -->
+    <div class="auth-dash-bg" id="authDashBg" aria-hidden="true">
+      <div class="dash-grid">
+        <!-- Row 1: 4 Live KPI cards -->
+        <div class="dash-card dash-kpi">
+          <div class="dash-label">Active Tasks</div>
+          <div class="dash-kpi-row">
+            <span class="dash-kpi-val" id="dashKpiTasks">128</span>
+            <span class="dash-delta up" id="dashDeltaTasks">+12%</span>
+          </div>
+          <div class="dash-mini-bar"><span style="width:72%;background:var(--pantone-classic-blue);"></span></div>
         </div>
-        <button class="modal-close-btn" onclick="closeAuthModal()" title="Close">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+
+        <div class="dash-card dash-kpi">
+          <div class="dash-label">On-Time Rate</div>
+          <div class="dash-kpi-row">
+            <span class="dash-kpi-val" id="dashKpiOnTime">94.2%</span>
+            <span class="dash-delta up" id="dashDeltaOnTime">+3.4%</span>
+          </div>
+          <div class="dash-mini-bar"><span style="width:94%;background:var(--status-readytodeploy);"></span></div>
+        </div>
+
+        <div class="dash-card dash-kpi">
+          <div class="dash-label">Sprint Velocity</div>
+          <div class="dash-kpi-row">
+            <span class="dash-kpi-val" id="dashKpiVelocity">46</span>
+            <span class="dash-delta neutral">pts / wk</span>
+          </div>
+          <div class="dash-mini-bar"><span style="width:68%;background:var(--pantone-ultra-violet);"></span></div>
+        </div>
+
+        <div class="dash-card dash-kpi">
+          <div class="dash-label">Delayed Items</div>
+          <div class="dash-kpi-row">
+            <span class="dash-kpi-val" id="dashKpiLate">3</span>
+            <span class="dash-delta down" id="dashDeltaLate">-2</span>
+          </div>
+          <div class="dash-mini-bar"><span style="width:18%;background:var(--status-late);"></span></div>
+        </div>
+
+        <!-- Row 2: Live Line Chart (wide) + Donut Status Breakdown -->
+        <div class="dash-card dash-span-2 dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">Throughput Trend</span>
+            <span class="dash-live-pill"><span class="dash-live-dot"></span>LIVE</span>
+          </div>
+          <svg class="dash-line-svg" viewBox="0 0 360 110" preserveAspectRatio="none">
+            <line x1="0" y1="22" x2="360" y2="22" class="dash-grid-line" />
+            <line x1="0" y1="55" x2="360" y2="55" class="dash-grid-line" />
+            <line x1="0" y1="88" x2="360" y2="88" class="dash-grid-line" />
+            <polyline id="dashLineA" class="dash-line-a" fill="none" points="0,78 40,62 80,68 120,44 160,52 200,34 240,42 280,24 320,30 360,18" />
+            <polyline id="dashLineB" class="dash-line-b" fill="none" points="0,88 40,80 80,74 120,66 160,70 200,56 240,60 280,48 320,52 360,40" />
           </svg>
-        </button>
+        </div>
+
+        <div class="dash-card dash-span-2 dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">Status Distribution</span>
+            <span class="dash-meta" id="dashDonutTotal">128 items</span>
+          </div>
+          <div class="dash-donut-wrap">
+            <svg class="dash-donut-svg" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="44" class="dash-donut-track" />
+              <circle id="dashSegDone" cx="60" cy="60" r="44" class="dash-donut-seg" stroke="#15803D" stroke-dasharray="90 276.46" stroke-dashoffset="0" />
+              <circle id="dashSegMonitor" cx="60" cy="60" r="44" class="dash-donut-seg" stroke="#009B77" stroke-dasharray="50 276.46" stroke-dashoffset="-90" />
+              <circle id="dashSegProg" cx="60" cy="60" r="44" class="dash-donut-seg" stroke="#0071e3" stroke-dasharray="72 276.46" stroke-dashoffset="-140" />
+              <circle id="dashSegTodo" cx="60" cy="60" r="44" class="dash-donut-seg" stroke="#6E6E73" stroke-dasharray="46 276.46" stroke-dashoffset="-212" />
+              <circle id="dashSegLate" cx="60" cy="60" r="44" class="dash-donut-seg" stroke="#E63946" stroke-dasharray="18.46 276.46" stroke-dashoffset="-258" />
+            </svg>
+            <div class="dash-legend">
+              <div><span class="dash-dot" style="background:#15803D;"></span>Done <strong id="dashPctDone">33%</strong></div>
+              <div><span class="dash-dot" style="background:#009B77;"></span>Monitor <strong id="dashPctMonitor">18%</strong></div>
+              <div><span class="dash-dot" style="background:#0071e3;"></span>Inprogress <strong id="dashPctProg">26%</strong></div>
+              <div><span class="dash-dot" style="background:#6E6E73;"></span>To do <strong id="dashPctTodo">17%</strong></div>
+              <div><span class="dash-dot" style="background:#E63946;"></span>Late <strong id="dashPctLate">6%</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Animated Vertical Bar Chart + Mini Gantt Timeline -->
+        <div class="dash-card dash-span-2 dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">Weekly Output</span>
+            <span class="dash-meta" id="dashBarSum">184 tasks</span>
+          </div>
+          <div class="dash-bars" id="dashBars">
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:58%;background:#0071e3;"></span><small>Mon</small></div>
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:82%;background:#0071e3;"></span><small>Tue</small></div>
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:66%;background:#009B77;"></span><small>Wed</small></div>
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:92%;background:#0071e3;"></span><small>Thu</small></div>
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:74%;background:#5F4B8B;"></span><small>Fri</small></div>
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:44%;background:#457B9D;"></span><small>Sat</small></div>
+            <div class="dash-bar-col"><span class="dash-bar-fill" style="height:32%;background:#6E6E73;"></span><small>Sun</small></div>
+          </div>
+        </div>
+
+        <div class="dash-card dash-span-2 dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">Gantt Timeline</span>
+            <span class="dash-meta">Q4 Roadmap</span>
+          </div>
+          <div class="dash-gantt" id="dashGantt">
+            <div class="dash-gantt-row"><span class="dash-gantt-bar" style="left:4%;width:38%;background:#0071e3;"></span></div>
+            <div class="dash-gantt-row"><span class="dash-gantt-bar" style="left:22%;width:44%;background:#009B77;"></span></div>
+            <div class="dash-gantt-row"><span class="dash-gantt-bar" style="left:36%;width:32%;background:#5F4B8B;"></span></div>
+            <div class="dash-gantt-row"><span class="dash-gantt-bar" style="left:16%;width:26%;background:#15803D;"></span></div>
+            <div class="dash-gantt-row"><span class="dash-gantt-bar" style="left:58%;width:36%;background:#FF6F61;"></span></div>
+            <div class="dash-gantt-row"><span class="dash-gantt-bar" style="left:48%;width:24%;background:#E63946;"></span></div>
+          </div>
+        </div>
+
+        <!-- Row 4: Activity Heatmap + Goal Ring + Horizontal Breakdown -->
+        <div class="dash-card dash-span-2 dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">Focus Heatmap</span>
+            <span class="dash-meta">Last 8 weeks</span>
+          </div>
+          <div class="dash-heatmap" id="dashHeatmap"></div>
+        </div>
+
+        <div class="dash-card dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">Yearly Goal</span>
+          </div>
+          <div class="dash-gauge-wrap">
+            <svg viewBox="0 0 100 100" class="dash-gauge-svg">
+              <circle cx="50" cy="50" r="38" class="dash-donut-track" />
+              <circle id="dashGoalArc" cx="50" cy="50" r="38" class="dash-donut-seg" stroke="#0071e3" stroke-dasharray="186 238.76" stroke-dashoffset="0" />
+            </svg>
+            <div class="dash-gauge-text" id="dashGoalPct">78%</div>
+          </div>
+        </div>
+
+        <div class="dash-card dash-chart-card">
+          <div class="dash-card-head">
+            <span class="dash-label">By Priority</span>
+          </div>
+          <div class="dash-horiz-list" id="dashPriorityBars">
+            <div class="dash-horiz-row"><small>Q1</small><div class="dash-mini-bar"><span style="width:64%;background:#E63946;"></span></div></div>
+            <div class="dash-horiz-row"><small>Q2</small><div class="dash-mini-bar"><span style="width:86%;background:#0071e3;"></span></div></div>
+            <div class="dash-horiz-row"><small>Q3</small><div class="dash-mini-bar"><span style="width:42%;background:#009B77;"></span></div></div>
+            <div class="dash-horiz-row"><small>Q4</small><div class="dash-mini-bar"><span style="width:28%;background:#6E6E73;"></span></div></div>
+          </div>
+        </div>
       </div>
+    </div>
 
-      <div class="modal-body">
-        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
-          Secure cloud sync via Supabase. Every account can only view and edit their own private tasks, goals, and
-          notes.
-        </p>
+    <div class="auth-backdrop-scrim" aria-hidden="true"></div>
 
-        <!-- Auth Tabs: Sign In / Sign Up -->
-        <div
-          style="display: flex; gap: 6px; background: var(--bg-subtle); padding: 4px; border-radius: 8px; margin-bottom: 16px;">
-          <button type="button" id="authTabSignIn" class="tab-btn active" style="flex:1; justify-content:center;"
+    <!-- Centered Flat Minimal Sign-In Card -->
+    <div class="auth-landing-inner">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="auth-brand-mark">DM</div>
+          <div class="auth-brand-text">
+            <h1 class="auth-title" id="authModalTitle">Daily Management</h1>
+            <p class="auth-subtitle">Sign in to continue to your private workspace.</p>
+          </div>
+        </div>
+
+        <!-- Auth Tabs: Sign In / Create Account -->
+        <div class="auth-tabs">
+          <button type="button" id="authTabSignIn" class="auth-tab active"
             onclick="switchAuthTab('signin')">Sign In</button>
-          <button type="button" id="authTabSignUp" class="tab-btn" style="flex:1; justify-content:center;"
+          <button type="button" id="authTabSignUp" class="auth-tab"
             onclick="switchAuthTab('signup')">Create Account</button>
         </div>
 
-        <form onsubmit="handleAuthSubmit(event)" style="display: flex; flex-direction: column; gap: 12px;">
+        <form onsubmit="handleAuthSubmit(event)" class="auth-form">
           <div class="form-group">
-            <label class="form-label">Email Address</label>
+            <label class="form-label" for="authEmailInput">Email Address</label>
             <input type="email" id="authEmailInput" class="form-input" placeholder="name@example.com"
-              value="dinhkhoi9a2@gmail.com" required autofocus />
+              autocomplete="email" required autofocus />
           </div>
 
           <div class="form-group">
-            <label class="form-label">Password</label>
-            <input type="password" id="authPasswordInput" class="form-input" placeholder="••••••••" required />
+            <label class="form-label" for="authPasswordInput">Password</label>
+            <input type="password" id="authPasswordInput" class="form-input" placeholder="••••••••"
+              autocomplete="current-password" required />
           </div>
 
-          <div id="authAlert"
-            style="display:none; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.4;"></div>
+          <div id="authAlert" class="auth-alert" style="display:none;"></div>
 
-          <button type="submit" id="authSubmitBtn" class="btn-primary"
-            style="justify-content:center; height: 38px; margin-top: 4px;">
+          <button type="submit" id="authSubmitBtn" class="auth-submit-btn">
             Sign In
           </button>
         </form>
-      </div>
 
-      <div class="modal-footer" style="justify-content: center;">
-        <span style="font-size: 12px; color: var(--text-secondary);">
-          🔒 Protected by PostgreSQL Row Level Security (RLS)
-        </span>
+        <div class="auth-footer-note">
+          Private workspace · Protected by Supabase RLS
+        </div>
       </div>
     </div>
   </div>

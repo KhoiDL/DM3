@@ -88,6 +88,26 @@ export function registerGlobalEvents(app) {
       if (app && app.noteCancelLink) app.noteCancelLink();
     }
 
+    // Handle circular checklist toggle across Task Description, Acceptance Criteria & Notes
+    const checkBox = e.target.closest('.dm-check-box');
+    if (checkBox) {
+      const item = checkBox.closest('.dm-check-item');
+      if (item) {
+        e.preventDefault();
+        e.stopPropagation();
+        const nextChecked = item.dataset.checked !== 'true';
+        item.dataset.checked = nextChecked ? 'true' : 'false';
+        checkBox.setAttribute('aria-checked', item.dataset.checked);
+        if (item.closest('#noteBodyEditor') && app && app.onNoteEditorChange) {
+          app.onNoteEditorChange();
+        } else if (item.closest('#taskDescription, #taskAcceptanceCriteria') && app) {
+          if (app.saveFormDraft) app.saveFormDraft();
+          if (app.refreshTaskEntryPreviews) app.refreshTaskEntryPreviews();
+        }
+        return;
+      }
+    }
+
     // Handle internal task/note links inside contenteditable task description
     const editor = document.getElementById('taskDescription');
     if (editor && editor.contains(e.target)) {

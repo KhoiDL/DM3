@@ -1,4 +1,5 @@
-import { escapeHtml } from '../../lib/dom.js';
+import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
+import { setRichEditorContent } from '../../lib/checklist.js';
 import { getCurrentAuthUser } from '../../services/auth.js';
 
 export const projectsP2Methods = {
@@ -175,7 +176,7 @@ export const projectsP2Methods = {
     document.getElementById('p2DetailTitle').textContent = proj.Name;
     document.getElementById('p2DetailDesc').textContent = proj.Description || '';
 
-    this.renderP2TaskTree(projectId);
+    this.collapseAllP2Branches();
   },
 
   closeP2Detail() {
@@ -299,7 +300,7 @@ export const projectsP2Methods = {
         (t.Description && t.Description.toLowerCase().includes(q)) ||
         (t.Assignee && t.Assignee.toLowerCase().includes(q)) ||
         (t.Label && t.Label.toLowerCase().includes(q)) ||
-        (t.AcceptanceCriteria && t.AcceptanceCriteria.toLowerCase().includes(q));
+        (t.AcceptanceCriteria && getDescPlainText(t.AcceptanceCriteria).toLowerCase().includes(q));
       if (hit) {
         let cur = t;
         while (cur && !keepIds.has(cur.ID)) {
@@ -1010,7 +1011,7 @@ export const projectsP2Methods = {
       'Inprogress': '#0071e3',
       'Done': '#34C759',
       'Late': '#FF3B30',
-      'ReadytoDeploy': '#FF9500'
+      'ReadytoDeploy': '#009B77'
     };
 
     // Sidebar HTML with Task/Phase, Duration, Assignee columns
@@ -1530,7 +1531,7 @@ export const projectsP2Methods = {
       const wb = new window.ExcelJS.Workbook();
       const ws = wb.addWorksheet('Gantt Chart', { views: [{ state: 'frozen', xSplit: 8, ySplit: 3 }] });
 
-      const statusHex = { 'To do': 'FF8E8E93', 'Inprogress': 'FF0071E3', 'Done': 'FF34C759', 'Late': 'FFFF3B30', 'ReadytoDeploy': 'FFFF9500' };
+      const statusHex = { 'To do': 'FF8E8E93', 'Inprogress': 'FF0071E3', 'Done': 'FF34C759', 'Late': 'FFFF3B30', 'ReadytoDeploy': 'FF009B77' };
       const toDate = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d); };
       const addDays = (dt, n) => { const c = new Date(dt); c.setDate(c.getDate() + n); return c; };
 
@@ -2090,7 +2091,7 @@ export const projectsP2Methods = {
     const startEl = document.getElementById('taskStartDate');
     if (startEl) startEl.value = task ? (task.StartDate || '') : '';
     const acEl = document.getElementById('taskAcceptanceCriteria');
-    if (acEl) acEl.value = task ? (task.AcceptanceCriteria || '') : '';
+    if (acEl) setRichEditorContent(acEl, task ? (task.AcceptanceCriteria || '') : '', escapeHtml);
 
     // Auto-expand Project segment in Project view, collapse in Task views
     this.setProjectSegmentExpanded(this.currentView === 'p2projects');
