@@ -78,7 +78,8 @@ assert.ok(!html.includes('__GOOGLE_CLIENT_ID__'), 'index.html must not contain u
 const requiredDomIds = [
   'app-sidebar', 'view-kanban', 'view-matrix', 'view-projects', 'view-list',
   'view-goals', 'view-notes', 'view-p2projects', 'taskModal',
-  'taskStatusBtn', 'taskStatusMenu', 'archiveModal', 'profileModal', 'authModal',
+  'todayTasksCard', 'today-tasks-list', 'listBulkBar', 'listSelectAllCb',
+  'taskStatusBtn', 'taskStatusMenu', 'dmTableToolbar', 'archiveModal', 'profileModal', 'authModal',
   'goalModal', 'p2ProjectModal', 'p2HolidaysModal', 'p2MilestoneModal', 'imgLightbox', 'toastContainer',
 ];
 for (const id of requiredDomIds) {
@@ -120,6 +121,8 @@ const requiredMethods = [
   'renderP2Gantt', 'renderGoals', 'renderNotes', 'exportGanttPNG', 'exportGanttPDF', 'exportGanttExcel',
   'toggleTaskEntry', 'resetTaskModalEntries', 'toggleTaskStatusMenu', 'selectTaskStatus',
   'updateTaskStatusUI', 'refreshTaskEntryPreviews', 'rteToggleChecklist', 'noteToggleChecklist',
+  'rteInsertTable', 'noteInsertTable', 'tableAddRow', 'tableDeleteRow', 'tableAddCol', 'tableDeleteCol', 'tableCopyFull', 'tableDeleteFull',
+  'moveSelectedToToday', 'removeTaskFromToday', 'markTodayTaskDone', 'reconcileTodayQueue',
 ];
 for (const method of requiredMethods) {
   assert.equal(typeof app[method], 'function', `Missing DailyApp method: ${method}`);

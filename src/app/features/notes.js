@@ -1,5 +1,6 @@
 import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
-import { toggleChecklistInEditor, handleChecklistKeydown } from '../../lib/checklist.js';
+import { toggleChecklistInEditor, handleChecklistKeydown, indentChecklistInEditor } from '../../lib/checklist.js';
+import { insertTableInEditor, handleTableKeydown } from '../../lib/tableEditor.js';
 import { getCurrentAuthUser } from '../../services/auth.js';
 
 export const notesMethods = {
@@ -447,6 +448,13 @@ export const notesMethods = {
   noteCmd(command, value) {
     const editor = this.noteFocusBody();
     if (!editor) return;
+    if (command === 'indent' || command === 'outdent') {
+      const handled = indentChecklistInEditor(editor, command === 'indent' ? 1 : -1);
+      if (handled) {
+        this.onNoteEditorChange();
+        return;
+      }
+    }
     document.execCommand(command, false, value);
     this.noteUpdateToolbarState();
     this.onNoteEditorChange();
@@ -505,8 +513,17 @@ export const notesMethods = {
     this.onNoteEditorChange();
   },
 
+  noteInsertTable() {
+    const editor = document.getElementById('noteBodyEditor');
+    if (!editor) return;
+    insertTableInEditor(editor, 3, 3, () => this.onNoteEditorChange());
+  },
+
   noteHandleKeydown(e) {
     const editor = document.getElementById('noteBodyEditor');
+    if (handleTableKeydown(e, editor, () => this.onNoteEditorChange())) {
+      return;
+    }
     if (handleChecklistKeydown(e, editor)) {
       this.onNoteEditorChange();
       return;

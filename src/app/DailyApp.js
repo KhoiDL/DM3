@@ -1,6 +1,14 @@
 import { escapeHtml } from '../lib/dom.js';
 import { getCurrentAuthEmail } from '../services/auth.js';
 import { gcalSync } from '../services/gcalSync.js';
+import {
+  tableAddRow,
+  tableDeleteRow,
+  tableAddCol,
+  tableDeleteCol,
+  tableDeleteFull,
+  tableCopyFull,
+} from '../lib/tableEditor.js';
 import { tasksMethods } from './features/tasks.js';
 import { projectsP2Methods } from './features/projectsP2.js';
 import { goalsMethods } from './features/goals.js';
@@ -617,5 +625,15 @@ Object.assign(
   tasksMethods,
   projectsP2Methods,
   goalsMethods,
-  notesMethods
+  notesMethods,
+  {
+    tableAddRow,
+    tableDeleteRow,
+    tableAddCol,
+    tableDeleteCol,
+    tableDeleteFull,
+    tableCopyFull() {
+      return tableCopyFull((msg, type) => this.showToast(msg, type));
+    },
+  }
 );

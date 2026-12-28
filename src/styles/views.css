@@ -518,6 +518,237 @@
   cursor: pointer;
 }
 
+.apple-table tr.is-selected td {
+  background: rgba(0, 113, 227, 0.07);
+}
+
+.list-cb-cell {
+  width: 40px;
+  padding-right: 4px !important;
+  cursor: default !important;
+}
+
+.list-select-cb {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pantone-classic-blue);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+/* Today Group Card */
+.today-group-card {
+  background: var(--bg-surface);
+  border: 1.5px solid rgba(0, 113, 227, 0.28);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.today-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  background: rgba(0, 113, 227, 0.06);
+  border-bottom: 1px solid rgba(0, 113, 227, 0.14);
+}
+
+.today-group-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.today-group-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.today-count-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--pantone-classic-blue);
+  border-radius: var(--radius-full);
+  padding: 1px 8px;
+}
+
+.today-date-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.today-group-hint {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+.today-tasks-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.today-empty {
+  padding: 18px 18px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.today-group-subhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 18px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.today-group-subhead.is-other {
+  color: #0071e3;
+  background: rgba(0, 113, 227, 0.06);
+}
+
+.today-task-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.today-task-row:last-child {
+  border-bottom: none;
+}
+
+.today-task-row:hover {
+  background: rgba(0, 113, 227, 0.03);
+}
+
+.today-task-row.is-selected {
+  background: rgba(0, 113, 227, 0.08);
+}
+
+.today-task-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.today-task-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today-task-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Task Pool Header & Floating Liquid Glass Action Pan */
+.list-pool-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.list-pool-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-pool-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.list-pool-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-full);
+  padding: 1px 8px;
+}
+
+.list-bulk-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 180;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  max-width: calc(100vw - 24px);
+  white-space: nowrap;
+}
+
+body.dark-mode .list-bulk-bar {
+  background: rgba(34, 34, 38, 0.72);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.list-bulk-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pantone-classic-blue);
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.list-bulk-bar .btn-sm {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
 /* -------------------------------------------------------------
    TASK CARD COMPONENT & QUADRANT COLOR THEMING
    ------------------------------------------------------------- */

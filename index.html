@@ -603,18 +603,63 @@
       </section>
 
       <!-- VIEW 4: ALL TASKS LIST / TABLE -->
+      <!-- VIEW 4: ALL TASKS LIST / TABLE (Today + Task Pool) -->
       <section id="view-list" class="view-panel">
+        <!-- Today Group -->
+        <div class="today-group-card" id="todayTasksCard">
+          <div class="today-group-header">
+            <div class="today-group-title-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--pantone-classic-blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+              <span class="today-group-title">Today</span>
+              <span class="today-count-badge" id="todayCountBadge">0</span>
+              <span class="today-date-label" id="todayDateLabel"></span>
+            </div>
+            <span class="today-group-hint">Not done returns to pool at 0:00 · Done → Archived</span>
+          </div>
+          <div class="today-tasks-list" id="today-tasks-list"></div>
+        </div>
+
+        <!-- Pool Header -->
+        <div class="list-pool-header">
+          <div class="list-pool-title-wrap">
+            <span class="list-pool-title">Task Pool</span>
+            <span class="list-pool-count" id="poolCountBadge">0</span>
+          </div>
+        </div>
+
+        <!-- Floating Liquid Glass Action Pan (bottom center) -->
+        <div class="list-bulk-bar" id="listBulkBar" style="display:none;">
+          <span class="list-bulk-count" id="listBulkCount">0 selected</span>
+          <button type="button" class="btn-sm btn-primary" id="btnBulkMoveToday" onclick="app.moveSelectedToToday()">Move to Today</button>
+          <button type="button" class="btn-sm btn-secondary" id="btnBulkMovePool" onclick="app.moveSelectedToPool()">Back to Pool</button>
+          <button type="button" class="btn-sm btn-secondary" onclick="app.clearListSelection()">Clear</button>
+        </div>
+
         <div class="list-wrapper">
           <div class="table-responsive">
             <table class="apple-table">
               <thead>
                 <tr>
+                  <th style="width: 40px; padding-right: 4px;">
+                    <input type="checkbox" class="list-select-cb" id="listSelectAllCb" title="Select all visible tasks"
+                      onchange="app.toggleSelectAllListPool(this.checked)">
+                  </th>
                   <th style="width: 32%;">Task</th>
-                  <th style="width: 16%;">Project / Label</th>
-                  <th style="width: 14%;">Priority</th>
-                  <th style="width: 14%;">Status</th>
+                  <th style="width: 15%;">Project / Label</th>
+                  <th style="width: 11%;">Priority</th>
+                  <th style="width: 13%;">Status</th>
                   <th style="width: 14%;">Due Date ↑</th>
-                  <th style="width: 10%;">Countdown</th>
+                  <th style="width: 11%;">Countdown</th>
                 </tr>
               </thead>
               <tbody id="table-tasks-body"></tbody>
@@ -809,6 +854,15 @@
                     <circle cx="5.5" cy="16.5" r="2.5" />
                     <polyline points="4.3 16.5 5.2 17.4 6.9 15.6" stroke-width="1.8" />
                     <line x1="11" y1="16.5" x2="21" y2="16.5" />
+                  </svg>
+                </button>
+                <button type="button" class="rte-btn" title="Insert table (3x3)" onclick="app.noteInsertTable()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                    <line x1="3" y1="15" x2="21" y2="15" />
+                    <line x1="9" y1="4" x2="9" y2="20" />
+                    <line x1="15" y1="4" x2="15" y2="20" />
                   </svg>
                 </button>
                 <button type="button" class="rte-btn" id="noteLinkBtn" title="Insert link" onclick="app.noteOpenLinkPrompt(event)">
@@ -1073,6 +1127,17 @@
       onclick="app.noteSetColor('#5F4B8B')" title="Violet"></button>
   </div>
 
+  <div class="dm-table-toolbar" id="dmTableToolbar" role="toolbar" aria-label="Table controls">
+    <button type="button" class="dm-tbl-btn" onclick="app.tableAddRow()" title="Add row below">+ Row</button>
+    <button type="button" class="dm-tbl-btn" onclick="app.tableDeleteRow()" title="Delete current row">− Row</button>
+    <span class="dm-tbl-sep"></span>
+    <button type="button" class="dm-tbl-btn" onclick="app.tableAddCol()" title="Add column right">+ Col</button>
+    <button type="button" class="dm-tbl-btn" onclick="app.tableDeleteCol()" title="Delete current column">− Col</button>
+    <span class="dm-tbl-sep"></span>
+    <button type="button" class="dm-tbl-btn" onclick="app.tableCopyFull()" title="Copy table for Sheets / Email">Copy</button>
+    <button type="button" class="dm-tbl-btn danger" onclick="app.tableDeleteFull()" title="Delete entire table">Delete</button>
+  </div>
+
   <div class="rte-link-prompt" id="noteLinkPrompt">
     <div
       style="font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">
@@ -1276,6 +1341,15 @@
                           <line x1="11" y1="16.5" x2="21" y2="16.5" />
                         </svg>
                       </button>
+                      <button type="button" class="rte-btn" title="Insert table (3x3)" onclick="app.rteInsertTable('taskDescription')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                          <rect x="3" y="4" width="18" height="16" rx="2" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                          <line x1="3" y1="15" x2="21" y2="15" />
+                          <line x1="9" y1="4" x2="9" y2="20" />
+                          <line x1="15" y1="4" x2="15" y2="20" />
+                        </svg>
+                      </button>
                       <button type="button" class="rte-btn" title="Indent (sub-list)" onclick="app.rteCmd('indent')">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                           <line x1="3" y1="8" x2="21" y2="8" /><line x1="3" y1="16" x2="21" y2="16" /><polyline points="9 12 13 8 9 4" />
@@ -1376,6 +1450,15 @@
                           <circle cx="5.5" cy="16.5" r="2.5" />
                           <polyline points="4.3 16.5 5.2 17.4 6.9 15.6" stroke-width="1.8" />
                           <line x1="11" y1="16.5" x2="21" y2="16.5" />
+                        </svg>
+                      </button>
+                      <button type="button" class="rte-btn" title="Insert table (3x3)" onclick="app.rteInsertTable('taskAcceptanceCriteria')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                          <rect x="3" y="4" width="18" height="16" rx="2" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                          <line x1="3" y1="15" x2="21" y2="15" />
+                          <line x1="9" y1="4" x2="9" y2="20" />
+                          <line x1="15" y1="4" x2="15" y2="20" />
                         </svg>
                       </button>
                     </div>

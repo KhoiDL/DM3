@@ -1,3 +1,5 @@
+import { showTableToolbar, hideTableToolbar, handleTableCopy } from '../lib/tableEditor.js';
+
 /**
  * Registers global keyboard shortcuts, outside-click dropdown closures,
  * rich-text internal link navigation, and unload flush handlers.
@@ -17,6 +19,8 @@ export function registerGlobalEvents(app) {
       const noteTaskPicker = document.getElementById('noteTaskPickerDropdown');
       const noteNotePicker = document.getElementById('noteNotePickerDropdown');
       const noteColorMenu = document.getElementById('noteColorMenu');
+      const tableToolbar = document.getElementById('dmTableToolbar');
+      if (tableToolbar && tableToolbar.classList.contains('open')) { hideTableToolbar(); return; }
       if (picker && picker.classList.contains('open')) { picker.classList.remove('open'); return; }
       if (prompt && prompt.classList.contains('open')) { if (app && app.rteCancelLink) app.rteCancelLink(); return; }
       if (notePrompt && notePrompt.classList.contains('open')) { if (app && app.noteCancelLink) app.noteCancelLink(); return; }
@@ -108,6 +112,24 @@ export function registerGlobalEvents(app) {
       }
     }
 
+    // Handle table focus / floating table toolbar across Task & Note editors
+    const tableToolbar = document.getElementById('dmTableToolbar');
+    const clickedCell = e.target.closest('td, th');
+    const cellEditor = clickedCell ? clickedCell.closest('#taskDescription, #taskAcceptanceCriteria, #noteBodyEditor') : null;
+    if (clickedCell && cellEditor) {
+      const onChange = () => {
+        if (cellEditor.id === 'noteBodyEditor') {
+          if (app && app.onNoteEditorChange) app.onNoteEditorChange();
+        } else if (app) {
+          if (app.saveFormDraft) app.saveFormDraft();
+          if (app.refreshTaskEntryPreviews) app.refreshTaskEntryPreviews();
+        }
+      };
+      showTableToolbar(clickedCell, cellEditor, onChange);
+    } else if (tableToolbar && tableToolbar.classList.contains('open') && !tableToolbar.contains(e.target)) {
+      hideTableToolbar();
+    }
+
     // Handle internal task/note links inside contenteditable task description
     const editor = document.getElementById('taskDescription');
     if (editor && editor.contains(e.target)) {
@@ -146,6 +168,12 @@ export function registerGlobalEvents(app) {
         }
       }
     }
+  });
+
+  document.addEventListener('copy', (e) => {
+    const target = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+    const editor = target?.closest('#taskDescription, #taskAcceptanceCriteria, #noteBodyEditor');
+    if (editor) handleTableCopy(e, editor);
   });
 
   window.addEventListener('beforeunload', () => {

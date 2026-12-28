@@ -1,6 +1,7 @@
 import { PANTONE_PALETTE, INITIAL_SAMPLE_TASKS, getDateOffset } from '../../lib/constants.js';
 import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
-import { toggleChecklistInEditor, handleChecklistKeydown, setRichEditorContent } from '../../lib/checklist.js';
+import { toggleChecklistInEditor, handleChecklistKeydown, indentChecklistInEditor, setRichEditorContent } from '../../lib/checklist.js';
+import { insertTableInEditor, handleTableKeydown, hideTableToolbar } from '../../lib/tableEditor.js';
 import { getCurrentAuthUser, openAuthModal } from '../../services/auth.js';
 import { gcalSync } from '../../services/gcalSync.js';
 
@@ -843,16 +844,236 @@ export const tasksMethods = {
    * 2. Sort by Due Date ascending (asc)
    */
 
+  _todayQueueKey() {
+    const uid = getCurrentAuthUser()?.id || 'local';
+    return `dm2_today_queue_${uid}`;
+  },
+
+  _getLocalTodayYMD() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  },
+
+  _readRawTodayQueue() {
+    try {
+      const raw = localStorage.getItem(this._todayQueueKey());
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.taskIds)) {
+          return { date: String(parsed.date || ''), taskIds: parsed.taskIds };
+        }
+      }
+    } catch (e) {}
+    return { date: this._getLocalTodayYMD(), taskIds: [] };
+  },
+
+  saveTodayQueue(taskIds) {
+    const unique = [...new Set((taskIds || []).filter(Boolean))];
+    const payload = { date: this._getLocalTodayYMD(), taskIds: unique };
+    try {
+      localStorage.setItem(this._todayQueueKey(), JSON.stringify(payload));
+    } catch (e) {}
+    return payload;
+  },
+
+  getTodayTaskIds() {
+    const today = this._getLocalTodayYMD();
+    const q = this._readRawTodayQueue();
+    if (q.date !== today) return [];
+    return q.taskIds;
+  },
+
+  _scheduleTodayMidnightReset() {
+    if (this._todayMidnightTimer) clearTimeout(this._todayMidnightTimer);
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 100);
+    const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+    this._todayMidnightTimer = setTimeout(() => {
+      this._todayMidnightTimer = null;
+      this.reconcileTodayQueue(false);
+      this.renderAll();
+      this._scheduleTodayMidnightReset();
+    }, delay);
+    if (this._todayMidnightTimer && typeof this._todayMidnightTimer.unref === 'function') {
+      this._todayMidnightTimer.unref();
+    }
+  },
+
+  /**
+   * - At 0:00 next day: not-done tasks automatically drop out of Today back to Pool.
+   * - Any task in Today marked Done is immediately archived.
+   */
+  reconcileTodayQueue(silent = false) {
+    this._scheduleTodayMidnightReset();
+    const today = this._getLocalTodayYMD();
+    const raw = this._readRawTodayQueue();
+    const isNewDay = raw.date && raw.date !== today;
+
+    let archivedCount = 0;
+    let taskChanged = false;
+    const kept = [];
+
+    for (const id of raw.taskIds) {
+      const t = (this.tasks || []).find(item => item.ID === id);
+      if (!t || t.IsArchived) continue;
+      if (t.Status === 'Done') {
+        t.IsArchived = true;
+        if (!t.DoneAt) t.DoneAt = new Date().toISOString();
+        this.persistTaskArchive(t.ID);
+        archivedCount++;
+        taskChanged = true;
+        continue;
+      }
+      if (!isNewDay) {
+        kept.push(id);
+      }
+    }
+
+    if (isNewDay || kept.length !== raw.taskIds.length || raw.date !== today) {
+      this.saveTodayQueue(kept);
+      if (!silent && isNewDay) {
+        this.showToast('Today reset at 0:00 — unfinished tasks returned to Pool');
+      }
+    }
+
+    if (taskChanged) {
+      this.saveLocalTasks();
+      if (!silent && archivedCount > 0) {
+        this.showToast(archivedCount === 1 ? 'Done task moved to Archived' : `${archivedCount} done tasks moved to Archived`);
+      }
+    }
+
+    return kept;
+  },
+
+  toggleListTaskSelection(taskId, checked) {
+    if (!this._selectedListTaskIds) this._selectedListTaskIds = new Set();
+    if (checked) this._selectedListTaskIds.add(taskId);
+    else this._selectedListTaskIds.delete(taskId);
+    this.updateListBulkBar();
+    const row = document.querySelector(`#table-tasks-body tr[data-task-id="${taskId}"], #today-tasks-list .today-task-row[data-task-id="${taskId}"]`);
+    if (row) row.classList.toggle('is-selected', !!checked);
+  },
+
+  toggleSelectAllListPool(checked) {
+    if (!this._selectedListTaskIds) this._selectedListTaskIds = new Set();
+    const poolIds = this._lastVisiblePoolIds || [];
+    if (checked) poolIds.forEach(id => this._selectedListTaskIds.add(id));
+    else poolIds.forEach(id => this._selectedListTaskIds.delete(id));
+    this.renderList();
+  },
+
+  clearListSelection() {
+    if (this._selectedListTaskIds) this._selectedListTaskIds.clear();
+    const selectAll = document.getElementById('listSelectAllCb');
+    if (selectAll) selectAll.checked = false;
+    this.renderList();
+  },
+
+  moveSelectedToToday() {
+    if (!this._selectedListTaskIds || this._selectedListTaskIds.size === 0) return;
+    const currentIds = this.reconcileTodayQueue(true);
+    const merged = [...currentIds];
+    let added = 0;
+
+    this._selectedListTaskIds.forEach(id => {
+      const task = (this.tasks || []).find(t => t.ID === id && !t.IsArchived);
+      if (!task) return;
+      if (task.Status === 'Done') {
+        task.IsArchived = true;
+        this.persistTaskArchive(task.ID);
+        return;
+      }
+      if (!merged.includes(id)) {
+        merged.push(id);
+        added++;
+      }
+    });
+
+    this.saveTodayQueue(merged);
+    this._selectedListTaskIds.clear();
+    this.renderAll();
+    if (added > 0) {
+      this.showToast(`Moved ${added} task${added > 1 ? 's' : ''} to Today`);
+    }
+  },
+
+  moveSelectedToPool() {
+    if (!this._selectedListTaskIds || this._selectedListTaskIds.size === 0) return;
+    const currentIds = this.getTodayTaskIds();
+    const nextIds = currentIds.filter(id => !this._selectedListTaskIds.has(id));
+    const removed = currentIds.length - nextIds.length;
+    if (removed > 0) {
+      this.saveTodayQueue(nextIds);
+      this.showToast(`Returned ${removed} task${removed > 1 ? 's' : ''} to Pool`);
+    }
+    this._selectedListTaskIds.clear();
+    this.renderAll();
+  },
+
+  removeTaskFromToday(taskId) {
+    const currentIds = this.getTodayTaskIds().filter(id => id !== taskId);
+    this.saveTodayQueue(currentIds);
+    this.renderList();
+    this.showToast('Returned task to Pool');
+  },
+
+  markTodayTaskDone(taskId) {
+    const task = (this.tasks || []).find(t => t.ID === taskId);
+    if (!task) return;
+    task.Status = 'Done';
+    task.DoneAt = new Date().toISOString();
+    task.IsArchived = true;
+    this.persistTaskUpdate(task);
+    this.persistTaskArchive(task.ID);
+    this.saveTodayQueue(this.getTodayTaskIds().filter(id => id !== taskId));
+    this.saveLocalTasks();
+    this.renderAll();
+    this.showToast('Task completed & moved to Archived');
+  },
+
+  updateListBulkBar() {
+    const bar = document.getElementById('listBulkBar');
+    const countEl = document.getElementById('listBulkCount');
+    const btnMoveToday = document.getElementById('btnBulkMoveToday');
+    const btnMovePool = document.getElementById('btnBulkMovePool');
+    const selectAll = document.getElementById('listSelectAllCb');
+    const selected = this._selectedListTaskIds ? [...this._selectedListTaskIds] : [];
+    const poolIds = this._lastVisiblePoolIds || [];
+    const todayIdSet = new Set(this.getTodayTaskIds());
+    const visibleSelectedCount = poolIds.filter(id => selected.includes(id)).length;
+    const hasPoolSelected = selected.some(id => !todayIdSet.has(id));
+    const hasTodaySelected = selected.some(id => todayIdSet.has(id));
+
+    if (bar) bar.style.display = selected.length > 0 ? 'inline-flex' : 'none';
+    if (countEl) countEl.textContent = `${selected.length} selected`;
+    if (btnMoveToday) btnMoveToday.style.display = hasPoolSelected ? 'inline-flex' : 'none';
+    if (btnMovePool) btnMovePool.style.display = hasTodaySelected ? 'inline-flex' : 'none';
+    if (selectAll) {
+      selectAll.checked = poolIds.length > 0 && visibleSelectedCount === poolIds.length;
+      selectAll.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < poolIds.length;
+    }
+  },
+
   renderList() {
     const tbody = document.getElementById('table-tasks-body');
-    tbody.innerHTML = '';
+    const todayContainer = document.getElementById('today-tasks-list');
+    const todayCountEl = document.getElementById('todayCountBadge');
+    const todayDateEl = document.getElementById('todayDateLabel');
+    const poolCountEl = document.getElementById('poolCountBadge');
+    if (!tbody) return;
+
+    if (!this._selectedListTaskIds) this._selectedListTaskIds = new Set();
+
+    const todayIds = this.reconcileTodayQueue(true);
+    const todayIdSet = new Set(todayIds);
+    const todayStr = this._getLocalTodayYMD();
+    if (todayDateEl) todayDateEl.textContent = todayStr;
 
     const filtered = this.getFilteredTasks();
-
-    if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No matching tasks</td></tr>';
-      return;
-    }
 
     // Sort so Done tasks go to the end of the list, with Due Date asc secondary sort
     const sortTasks = (arr) => [...arr].sort((a, b) => {
@@ -867,13 +1088,102 @@ export const tasksMethods = {
       return a.DueDate.localeCompare(b.DueDate);
     });
 
+    // 1. Render Today Group (respects same filters & hide-others toggle as Task Pool)
+    const todayTasks = filtered.filter(t => todayIdSet.has(t.ID));
+
+    if (todayCountEl) todayCountEl.textContent = String(todayTasks.length);
+    if (todayContainer) {
+      todayContainer.innerHTML = '';
+      if (todayTasks.length === 0) {
+        todayContainer.innerHTML = '<div class="today-empty">Select tasks in Task Pool below and click <strong>Move to Today</strong>.</div>';
+      } else {
+        const appendTodayRow = (t) => {
+          const countdown = this.getDueCountdown(t.DueDate, t.Status);
+          const isChecked = this._selectedListTaskIds.has(t.ID);
+          const item = document.createElement('div');
+          item.className = 'today-task-row' + (isChecked ? ' is-selected' : '');
+          item.dataset.taskId = t.ID;
+          item.onclick = () => this.openEditModal(t.ID);
+          item.innerHTML = `
+            <input type="checkbox" class="list-select-cb" ${isChecked ? 'checked' : ''}
+              onclick="event.stopPropagation();"
+              onchange="app.toggleListTaskSelection('${t.ID}', this.checked)">
+            <div class="today-task-main">
+              <span class="today-task-title">${escapeHtml(t.Title)}</span>
+              ${t.Assignee && this.isAssignedToOther(t) ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:rgba(0,113,227,0.10);color:#0071e3;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(t.Assignee)}</span>` : ''}
+              <span class="label-tag" style="background-color: ${t.LabelColor || '#0071e3'}; font-size: 10px; padding: 1px 7px;">${escapeHtml(t.Label || 'General')}</span>
+            </div>
+            <div class="today-task-meta">
+              <span class="priority-badge-sm badge-${(t.Priority || 'q2').toLowerCase()}">${t.Priority || 'Q2'}</span>
+              <span class="due-badge ${countdown.className}">${countdown.text}</span>
+            </div>
+          `;
+          todayContainer.appendChild(item);
+        };
+
+        const todayMy = todayTasks.filter(t => !this.isAssignedToOther(t));
+        const todayOthers = todayTasks.filter(t => this.isAssignedToOther(t));
+
+        if (todayOthers.length > 0) {
+          if (todayMy.length > 0) {
+            const h = document.createElement('div');
+            h.className = 'today-group-subhead';
+            h.textContent = `My Tasks (${todayMy.length})`;
+            todayContainer.appendChild(h);
+            sortTasks(todayMy).forEach(appendTodayRow);
+          }
+          const groups = {};
+          todayOthers.forEach(t => {
+            const key = t.Assignee.trim();
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(t);
+          });
+          Object.keys(groups).sort().forEach(person => {
+            const h = document.createElement('div');
+            h.className = 'today-group-subhead is-other';
+            h.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(person)} (${groups[person].length})</span>`;
+            todayContainer.appendChild(h);
+            sortTasks(groups[person]).forEach(appendTodayRow);
+          });
+        } else {
+          sortTasks(todayTasks).forEach(appendTodayRow);
+        }
+      }
+    }
+
+    // 2. Render Task Pool (exclude tasks already in Today)
+    const poolTasks = filtered.filter(t => !todayIdSet.has(t.ID));
+    this._lastVisiblePoolIds = poolTasks.map(t => t.ID);
+    if (poolCountEl) poolCountEl.textContent = String(poolTasks.length);
+
+    // Prune stale selected IDs that are no longer active
+    const activeAllSet = new Set(this.getActiveTasks().map(t => t.ID));
+    [...this._selectedListTaskIds].forEach(id => {
+      if (!activeAllSet.has(id)) this._selectedListTaskIds.delete(id);
+    });
+
+    tbody.innerHTML = '';
+
+    if (poolTasks.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching tasks in Pool</td></tr>';
+      this.updateListBulkBar();
+      return;
+    }
+
     const appendTaskRow = (t) => {
       const countdown = this.getDueCountdown(t.DueDate, t.Status);
       const descText = t.Description ? getDescPlainText(t.Description).trim() : '';
       const imgCount = (t.Images && Array.isArray(t.Images)) ? t.Images.length : 0;
+      const isChecked = this._selectedListTaskIds.has(t.ID);
       const tr = document.createElement('tr');
+      tr.dataset.taskId = t.ID;
+      if (isChecked) tr.classList.add('is-selected');
       tr.onclick = () => this.openEditModal(t.ID);
       tr.innerHTML = `
+        <td class="list-cb-cell" onclick="event.stopPropagation();">
+          <input type="checkbox" class="list-select-cb" ${isChecked ? 'checked' : ''}
+            onchange="app.toggleListTaskSelection('${t.ID}', this.checked)">
+        </td>
         <td>
           <div style="font-weight: 600; text-decoration: ${t.Status === 'Done' ? 'line-through' : 'none'};">
             ${escapeHtml(t.Title)}
@@ -903,13 +1213,13 @@ export const tasksMethods = {
       tbody.appendChild(tr);
     };
 
-    const myTasks = filtered.filter(t => !this.isAssignedToOther(t));
-    const othersTasks = filtered.filter(t => this.isAssignedToOther(t));
+    const myTasks = poolTasks.filter(t => !this.isAssignedToOther(t));
+    const othersTasks = poolTasks.filter(t => this.isAssignedToOther(t));
 
     if (othersTasks.length > 0) {
       if (myTasks.length > 0) {
         const h = document.createElement('tr');
-        h.innerHTML = `<td colspan="6" style="background:var(--bg-subtle);font-size:11.5px;font-weight:700;color:var(--text-secondary);padding:8px 14px;">My Tasks (${myTasks.length})</td>`;
+        h.innerHTML = `<td colspan="7" style="background:var(--bg-subtle);font-size:11.5px;font-weight:700;color:var(--text-secondary);padding:8px 14px;">My Tasks (${myTasks.length})</td>`;
         tbody.appendChild(h);
         sortTasks(myTasks).forEach(appendTaskRow);
       }
@@ -921,13 +1231,15 @@ export const tasksMethods = {
       });
       Object.keys(groups).sort().forEach(person => {
         const h = document.createElement('tr');
-        h.innerHTML = `<td colspan="6" style="background:rgba(0,113,227,0.06);font-size:11.5px;font-weight:700;color:#0071e3;padding:8px 14px;"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(person)} (${groups[person].length})</span></td>`;
+        h.innerHTML = `<td colspan="7" style="background:rgba(0,113,227,0.06);font-size:11.5px;font-weight:700;color:#0071e3;padding:8px 14px;"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(person)} (${groups[person].length})</span></td>`;
         tbody.appendChild(h);
         sortTasks(groups[person]).forEach(appendTaskRow);
       });
     } else {
-      sortTasks(filtered).forEach(appendTaskRow);
+      sortTasks(poolTasks).forEach(appendTaskRow);
     }
+
+    this.updateListBulkBar();
   },
 
   /**
@@ -1067,6 +1379,7 @@ export const tasksMethods = {
         task.DoneAt = '';
       }
       this.persistTaskUpdate(task);
+      this.reconcileTodayQueue(false);
       this.showToast(`Status set to "${newStatus}"`);
       this.renderAll();
     }
@@ -1089,6 +1402,14 @@ export const tasksMethods = {
     const editor = document.getElementById(editorId);
     if (!editor) return;
     editor.focus();
+    if (command === 'indent' || command === 'outdent') {
+      const handled = indentChecklistInEditor(editor, command === 'indent' ? 1 : -1);
+      if (handled) {
+        this.saveFormDraft();
+        this.refreshTaskEntryPreviews();
+        return;
+      }
+    }
     document.execCommand(command, false, value);
     if (editorId === 'taskDescription') this.rteUpdateToolbarState();
     this.saveFormDraft();
@@ -1101,6 +1422,15 @@ export const tasksMethods = {
     toggleChecklistInEditor(editor);
     this.saveFormDraft();
     this.refreshTaskEntryPreviews();
+  },
+
+  rteInsertTable(editorId = 'taskDescription') {
+    const editor = document.getElementById(editorId);
+    if (!editor) return;
+    insertTableInEditor(editor, 3, 3, () => {
+      this.saveFormDraft();
+      this.refreshTaskEntryPreviews();
+    });
   },
 
   /** Update active state on toolbar buttons based on current selection. */
@@ -1127,6 +1457,9 @@ export const tasksMethods = {
 
   rteHandleKeydown(e, editorId = 'taskDescription') {
     const editor = document.getElementById(editorId);
+    if (handleTableKeydown(e, editor, () => { this.saveFormDraft(); this.refreshTaskEntryPreviews(); })) {
+      return;
+    }
     if (handleChecklistKeydown(e, editor)) {
       this.saveFormDraft();
       this.refreshTaskEntryPreviews();
@@ -1652,6 +1985,7 @@ export const tasksMethods = {
     } else {
       this.clearFormDraft();
     }
+    hideTableToolbar();
     document.getElementById('taskModal').classList.remove('active');
     // Hide the draft badge
     const badge = document.getElementById('draftRestoredBadge');
@@ -1747,6 +2081,7 @@ export const tasksMethods = {
       window.gcalSync.syncTaskToCalendar(taskData, { interactive: true });
     }
 
+    this.reconcileTodayQueue(false);
     this.closeModal(true); // clear draft after successful save
     this.renderAll();
   },
