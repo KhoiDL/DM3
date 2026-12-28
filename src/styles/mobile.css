@@ -193,20 +193,64 @@
   .tab-btn { flex-shrink: 0; padding: 7px 12px; font-size: 12px; white-space: nowrap; }
 
   .filter-bar {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    flex-wrap: nowrap;
+    flex-wrap: wrap !important;
     width: 100%;
     max-width: 100%;
+    gap: 6px !important;
+    margin-top: 6px !important;
   }
-  .filter-bar::-webkit-scrollbar { display: none; }
-  .filter-label { display: none; }
-  .filter-select {
-    font-size: 13px;
-    height: 34px;
+  .filter-label { display: none !important; }
+  .mobile-filter-toggle-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    cursor: pointer;
     flex-shrink: 0;
-    max-width: 180px;
+  }
+  .mobile-filter-toggle-btn.is-open,
+  .mobile-filter-toggle-btn.has-active {
+    border-color: var(--pantone-classic-blue);
+    color: var(--pantone-classic-blue);
+    background: rgba(0, 113, 227, 0.08);
+  }
+  .mobile-filter-count {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: var(--pantone-classic-blue);
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+  }
+  .filter-dropdowns {
+    display: none !important;
+    order: 20;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .filter-bar.is-filters-open .filter-dropdowns {
+    display: grid !important;
+  }
+  .filter-select {
+    font-size: 12px;
+    height: 32px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   /* ── 1. Kanban: horizontal swipe inside bounds (no negative margin overflow) ── */
@@ -572,8 +616,11 @@
     max-height: calc(100dvh - 48px) !important;
   }
 
-  /* ── 7. All Tasks View: Compact 2-side row on iPhone ── */
-  #view-list .list-wrapper { border-radius: 16px !important; overflow: hidden !important; max-width: 100%; }
+  /* ── 7. All Tasks View: Compact mobile layout showing Project column ── */
+  #view-list .list-pool-header { margin-bottom: 6px !important; padding: 0 2px !important; }
+  #view-list .list-pool-title { font-size: 11px !important; }
+  #view-list .list-pool-count { font-size: 9.5px !important; padding: 1px 6px !important; }
+  #view-list .list-wrapper { border-radius: var(--radius-md) !important; overflow: hidden !important; max-width: 100%; }
   #view-list .table-responsive { overflow-x: visible !important; }
   #view-list .apple-table,
   #view-list .apple-table tbody { display: block !important; width: 100% !important; }
@@ -583,8 +630,8 @@
     flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 6px !important;
-    padding: 12px 14px !important;
+    gap: 5px !important;
+    padding: 8px 10px !important;
     border-bottom: 1px solid var(--border-subtle) !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -596,52 +643,95 @@
     border: none !important;
     width: auto !important;
     flex-shrink: 0 !important;
+    font-size: 10px !important;
   }
   #view-list .apple-table td:first-child {
-    flex: 0 0 24px !important;
-    padding-right: 4px !important;
+    flex: 0 0 18px !important;
+    padding-right: 2px !important;
+  }
+  #view-list .list-select-cb {
+    width: 14px !important;
+    height: 14px !important;
   }
   #view-list .apple-table td:nth-child(2) {
     display: block !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
-    font-size: 14px !important;
-    line-height: 1.35 !important;
-    padding-right: 4px !important;
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    padding-right: 2px !important;
   }
-  /* Hide description/images line and Status & Due Date columns on mobile */
+  #view-list .apple-table td:nth-child(2) > div:first-child {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 3px !important;
+    font-size: 11.5px !important;
+  }
+  #view-list .label-tag-mini {
+    font-size: 7.5px !important;
+    padding: 0px 4px !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0 !important;
+  }
+  /* Show Project column compactly on mobile */
+  #view-list .apple-table td:nth-child(3) {
+    display: inline-flex !important;
+    flex: 0 1 68px !important;
+    max-width: 68px !important;
+    min-width: 0 !important;
+    font-size: 9px !important;
+    color: var(--text-secondary) !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    justify-content: flex-end !important;
+  }
+  #view-list .apple-table td:nth-child(3) * {
+    font-size: 9px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  /* Hide description/images line, Status & Due Date columns on mobile */
   #view-list .apple-table td:nth-child(2) > div:nth-child(2),
   #view-list .apple-table td:nth-child(5),
   #view-list .apple-table td:nth-child(6) {
     display: none !important;
   }
-  #view-list .apple-table td:nth-child(3) { margin-left: auto !important; }
-  #view-list .apple-table td:nth-child(3) .label-tag {
-    max-width: 76px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    font-size: 10px !important;
-    padding: 2px 6px !important;
-  }
+  #view-list .apple-table td:nth-child(4) { margin-left: 0 !important; }
   #view-list .apple-table td:nth-child(4) .priority-badge-sm {
-    font-size: 10px !important;
-    padding: 2px 6px !important;
+    font-size: 8px !important;
+    padding: 1px 4px !important;
+    line-height: 1.25 !important;
   }
   #view-list .apple-table td:nth-child(7) .due-badge {
-    font-size: 10px !important;
-    padding: 2px 7px !important;
+    font-size: 8px !important;
+    padding: 1px 5px !important;
     white-space: nowrap !important;
+    line-height: 1.25 !important;
   }
   #view-list .apple-table td[colspan="7"] {
     display: block !important;
     width: 100% !important;
     flex: 1 1 100% !important;
-    padding: 8px 12px !important;
-    border-radius: 10px !important;
+    padding: 5px 10px !important;
+    font-size: 10px !important;
+    border-radius: 8px !important;
   }
-  .today-group-header { padding: 10px 12px !important; }
-  .today-task-row { padding: 10px 12px !important; flex-wrap: wrap !important; }
+  .today-group-card { margin-bottom: 12px !important; }
+  .today-group-header { padding: 8px 10px !important; }
+  .today-group-title { font-size: 12px !important; }
+  .today-count-badge,
+  .today-date-label { font-size: 9.5px !important; }
+  .today-group-subhead { padding: 5px 10px !important; font-size: 9.5px !important; }
+  .today-task-row { padding: 8px 10px !important; gap: 6px !important; flex-wrap: nowrap !important; }
+  .today-task-main { gap: 4px !important; }
+  .today-task-title { font-size: 11.5px !important; line-height: 1.25 !important; }
+  .today-task-meta { gap: 4px !important; }
+  .today-task-meta .priority-badge-sm { font-size: 8px !important; padding: 1px 4px !important; }
+  .today-task-meta .due-badge { font-size: 8px !important; padding: 1px 5px !important; }
   .today-group-hint { display: none !important; }
   .list-bulk-bar {
     bottom: calc(74px + env(safe-area-inset-bottom)) !important;

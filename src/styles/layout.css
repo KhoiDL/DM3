@@ -611,6 +611,14 @@ body.is-notes-view #headerPrimaryBtn {
   }
 }
 
+.mobile-filter-toggle-btn {
+  display: none;
+}
+
+.filter-dropdowns {
+  display: contents;
+}
+
 .mobile-bottom-nav {
   display: none;
   position: fixed;

@@ -1346,7 +1346,7 @@ body.dark-mode .entry-trigger:hover {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 1.75px solid var(--text-tertiary);
+  border: 1.5px solid rgba(110, 110, 115, 0.34);
   background: transparent;
   cursor: pointer;
   transition: background 0.16s var(--ease-apple),
@@ -1384,7 +1384,7 @@ body.dark-mode .entry-trigger:hover {
 }
 
 body.dark-mode .dm-check-box {
-  border-color: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 body.dark-mode .dm-check-item[data-checked="true"] > .dm-check-box {
@@ -2037,11 +2037,11 @@ body.dark-mode .notes-body table td {
   gap: 3px;
   padding: 5px 7px;
   border-radius: 11px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.75);
   max-width: calc(100vw - 16px);
   overflow-x: auto;
 }
@@ -2051,8 +2051,8 @@ body.dark-mode .notes-body table td {
 }
 
 body.dark-mode .dm-table-toolbar {
-  background: rgba(34, 34, 38, 0.94);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .dm-tbl-btn {

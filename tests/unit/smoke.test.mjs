@@ -78,7 +78,7 @@ assert.ok(!html.includes('__GOOGLE_CLIENT_ID__'), 'index.html must not contain u
 const requiredDomIds = [
   'app-sidebar', 'view-kanban', 'view-matrix', 'view-projects', 'view-list',
   'view-goals', 'view-notes', 'view-p2projects', 'taskModal',
-  'todayTasksCard', 'today-tasks-list', 'listBulkBar', 'listSelectAllCb',
+  'noteFolderMenu', 'noteVoiceBtn', 'todayTasksCard', 'today-tasks-list', 'listBulkBar', 'listSelectAllCb',
   'taskStatusBtn', 'taskStatusMenu', 'dmTableToolbar', 'archiveModal', 'profileModal', 'authModal',
   'goalModal', 'p2ProjectModal', 'p2HolidaysModal', 'p2MilestoneModal', 'imgLightbox', 'toastContainer',
 ];
@@ -123,6 +123,7 @@ const requiredMethods = [
   'updateTaskStatusUI', 'refreshTaskEntryPreviews', 'rteToggleChecklist', 'noteToggleChecklist',
   'rteInsertTable', 'noteInsertTable', 'tableAddRow', 'tableDeleteRow', 'tableAddCol', 'tableDeleteCol', 'tableCopyFull', 'tableDeleteFull',
   'moveSelectedToToday', 'removeTaskFromToday', 'markTodayTaskDone', 'reconcileTodayQueue',
+  'openNoteFolderMenu', 'renameActiveNoteFolder', 'setActiveNoteFolderColor', 'deleteActiveNoteFolder', 'noteToggleVoiceInput',
 ];
 for (const method of requiredMethods) {
   assert.equal(typeof app[method], 'function', `Missing DailyApp method: ${method}`);
@@ -139,5 +140,12 @@ app.renderNotes();
 app.toggleDarkMode();
 app.saveFormDraft();
 assert.ok(app.loadFormDraft(), 'saveFormDraft should persist in storage');
+
+// 6. Regression: creating a new note while another note is open must keep the draft open
+app.notes = [{ ID: 'existing_note', Title: 'Existing', Body: 'Hello', Folder: 'Notes', IsArchived: false }];
+app.openNote('existing_note');
+app.createNote();
+assert.notEqual(app._selectedNoteId, 'existing_note', 'createNote() must switch to the new draft note');
+assert.ok(app.notes.some((n) => n.ID === app._selectedNoteId), 'New draft note must not be discarded during openNote()');
 
 console.log(`SMOKE TEST PASSED (${requiredMethods.length} critical methods + 7 views + HTML/bridge/util checks)`);

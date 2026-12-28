@@ -310,11 +310,30 @@ export class DailyApp {
       toggleBtn.classList.toggle('btn-secondary', !this.showOthersTasks);
     }
 
-    // 6. Clear Filters button
+    // 6. Clear Filters button & mobile filter count badge
+    const activeDropdownCount = [this.filterLabel, this.filterPriority, this.filterProject, this.filterAssignee].filter(Boolean).length;
+    const mobileFilterBtn = document.getElementById('btnMobileFilterToggle');
+    const mobileFilterCount = document.getElementById('mobileFilterCount');
+    if (mobileFilterBtn) mobileFilterBtn.classList.toggle('has-active', activeDropdownCount > 0);
+    if (mobileFilterCount) {
+      mobileFilterCount.textContent = String(activeDropdownCount);
+      mobileFilterCount.style.display = activeDropdownCount > 0 ? 'inline-flex' : 'none';
+    }
     const clearBtn = document.getElementById('btnClearFilters');
     if (clearBtn) {
-      const hasAny = !!(this.filterLabel || this.filterPriority || this.filterProject || this.filterAssignee || this.searchQuery);
+      const hasAny = !!(activeDropdownCount > 0 || this.searchQuery);
       clearBtn.style.display = hasAny ? 'inline-flex' : 'none';
+    }
+  }
+
+  toggleMobileFilters() {
+    const bar = document.getElementById('taskFilterBar');
+    const btn = document.getElementById('btnMobileFilterToggle');
+    if (!bar) return;
+    const isOpen = bar.classList.toggle('is-filters-open');
+    if (btn) {
+      btn.classList.toggle('is-open', isOpen);
+      btn.setAttribute('aria-expanded', String(isOpen));
     }
   }
 
@@ -345,7 +364,9 @@ export class DailyApp {
 
   switchView(viewName) {
     if (this.currentView === 'notes' && viewName !== 'notes') {
+      if (this.noteStopVoiceInput) this.noteStopVoiceInput();
       this.flushNoteSave();
+      if (this._discardEmptyDraftIfNeeded) this._discardEmptyDraftIfNeeded();
     }
     this.currentView = viewName;
     localStorage.setItem('dm2_active_view', viewName);

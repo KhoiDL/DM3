@@ -935,7 +935,7 @@ export const tasksMethods = {
     if (isNewDay || kept.length !== raw.taskIds.length || raw.date !== today) {
       this.saveTodayQueue(kept);
       if (!silent && isNewDay) {
-        this.showToast('Today reset at 0:00 — unfinished tasks returned to Pool');
+        this.showToast('Today reset at 0:00 — unfinished tasks returned to All task');
       }
     }
 
@@ -1008,7 +1008,7 @@ export const tasksMethods = {
     const removed = currentIds.length - nextIds.length;
     if (removed > 0) {
       this.saveTodayQueue(nextIds);
-      this.showToast(`Returned ${removed} task${removed > 1 ? 's' : ''} to Pool`);
+      this.showToast(`Returned ${removed} task${removed > 1 ? 's' : ''} to All task`);
     }
     this._selectedListTaskIds.clear();
     this.renderAll();
@@ -1018,7 +1018,7 @@ export const tasksMethods = {
     const currentIds = this.getTodayTaskIds().filter(id => id !== taskId);
     this.saveTodayQueue(currentIds);
     this.renderList();
-    this.showToast('Returned task to Pool');
+    this.showToast('Returned task to All task');
   },
 
   markTodayTaskDone(taskId) {
@@ -1095,7 +1095,7 @@ export const tasksMethods = {
     if (todayContainer) {
       todayContainer.innerHTML = '';
       if (todayTasks.length === 0) {
-        todayContainer.innerHTML = '<div class="today-empty">Select tasks in Task Pool below and click <strong>Move to Today</strong>.</div>';
+        todayContainer.innerHTML = '<div class="today-empty">Select tasks in All task below and click <strong>Move to Today</strong>.</div>';
       } else {
         const appendTodayRow = (t) => {
           const countdown = this.getDueCountdown(t.DueDate, t.Status);
@@ -1165,7 +1165,7 @@ export const tasksMethods = {
     tbody.innerHTML = '';
 
     if (poolTasks.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching tasks in Pool</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching tasks in All task</td></tr>';
       this.updateListBulkBar();
       return;
     }
@@ -1174,6 +1174,7 @@ export const tasksMethods = {
       const countdown = this.getDueCountdown(t.DueDate, t.Status);
       const descText = t.Description ? getDescPlainText(t.Description).trim() : '';
       const imgCount = (t.Images && Array.isArray(t.Images)) ? t.Images.length : 0;
+      const proj = t.ProjectId ? (this._p2Projects || []).find(p => p.ID === t.ProjectId) : null;
       const isChecked = this._selectedListTaskIds.has(t.ID);
       const tr = document.createElement('tr');
       tr.dataset.taskId = t.ID;
@@ -1185,9 +1186,10 @@ export const tasksMethods = {
             onchange="app.toggleListTaskSelection('${t.ID}', this.checked)">
         </td>
         <td>
-          <div style="font-weight: 600; text-decoration: ${t.Status === 'Done' ? 'line-through' : 'none'};">
-            ${escapeHtml(t.Title)}
-            ${t.Assignee && this.isAssignedToOther(t) ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,113,227,0.10);color:#0071e3;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(t.Assignee)}</span>` : ''}
+          <div style="font-weight: 600; text-decoration: ${t.Status === 'Done' ? 'line-through' : 'none'}; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <span>${escapeHtml(t.Title)}</span>
+            <span class="label-tag label-tag-mini" style="background-color: ${t.LabelColor || '#0071e3'};">${escapeHtml(t.Label || 'General')}</span>
+            ${t.Assignee && this.isAssignedToOther(t) ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,113,227,0.10);color:#0071e3;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(t.Assignee)}</span>` : ''}
           </div>
           ${(descText || imgCount > 0) ? `
             <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -1197,7 +1199,7 @@ export const tasksMethods = {
           ` : ''}
         </td>
         <td>
-          <span class="label-tag" style="background-color: ${t.LabelColor || '#0071e3'}; font-size: 11px;">${escapeHtml(t.Label || 'General')}</span>
+          ${proj ? `<span class="list-project-cell"><span class="list-project-dot" style="background:${proj.Color || '#0071e3'};"></span><span>${escapeHtml(proj.Name)}</span></span>` : ''}
         </td>
         <td>
           <span class="priority-badge-sm badge-${(t.Priority || 'q2').toLowerCase()}">${t.Priority || 'Q2'}</span>

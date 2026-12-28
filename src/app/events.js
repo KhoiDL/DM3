@@ -19,6 +19,8 @@ export function registerGlobalEvents(app) {
       const noteTaskPicker = document.getElementById('noteTaskPickerDropdown');
       const noteNotePicker = document.getElementById('noteNotePickerDropdown');
       const noteColorMenu = document.getElementById('noteColorMenu');
+      const noteFolderMenu = document.getElementById('noteFolderMenu');
+      if (noteFolderMenu && noteFolderMenu.classList.contains('open')) { if (app && app.closeNoteFolderMenu) app.closeNoteFolderMenu(); return; }
       const tableToolbar = document.getElementById('dmTableToolbar');
       if (tableToolbar && tableToolbar.classList.contains('open')) { hideTableToolbar(); return; }
       if (picker && picker.classList.contains('open')) { picker.classList.remove('open'); return; }
@@ -83,6 +85,10 @@ export function registerGlobalEvents(app) {
     }
     const noteColorMenu = document.getElementById('noteColorMenu');
     const noteColorBtn = document.getElementById('noteColorBtn');
+    const noteFolderMenu = document.getElementById('noteFolderMenu');
+    if (noteFolderMenu && noteFolderMenu.classList.contains('open') && !noteFolderMenu.contains(e.target) && !e.target.closest('.notes-folder-more-btn')) {
+      if (app && app.closeNoteFolderMenu) app.closeNoteFolderMenu();
+    }
     if (noteColorMenu && noteColorMenu.classList.contains('open') && (!noteColorBtn || !noteColorBtn.contains(e.target)) && !noteColorMenu.contains(e.target)) {
       noteColorMenu.classList.remove('open');
     }

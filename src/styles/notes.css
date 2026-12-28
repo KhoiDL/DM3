@@ -46,12 +46,25 @@
   gap: 2px;
 }
 
+.notes-folder-header-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+  transition: background var(--duration-fast) var(--ease-apple);
+}
+
+.notes-folder-header-wrap:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
 .notes-folder-header {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 10px;
+  padding: 8px 8px 8px 10px;
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -61,11 +74,123 @@
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background var(--duration-fast) var(--ease-apple);
 }
 
-.notes-folder-header:hover {
-  background: rgba(0, 0, 0, 0.05);
+.notes-folder-more-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-right: 4px;
+  opacity: 0;
+  transition: opacity 0.14s, background 0.14s, color 0.14s;
+}
+
+.notes-folder-header-wrap:hover .notes-folder-more-btn,
+.notes-folder-more-btn:focus {
+  opacity: 1;
+}
+
+.notes-folder-more-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .notes-folder-more-btn {
+    opacity: 1;
+  }
+}
+
+.notes-folder-menu {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notes-folder-menu.open {
+  display: flex;
+}
+
+body.dark-mode .notes-folder-menu {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.notes-folder-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notes-folder-menu-item svg {
+  flex-shrink: 0;
+}
+
+.notes-folder-menu-item:hover {
+  background: rgba(0, 113, 227, 0.10);
+  color: var(--pantone-classic-blue);
+}
+
+.notes-folder-menu-item.danger {
+  color: var(--status-late);
+}
+
+.notes-folder-menu-item.danger:hover {
+  background: rgba(230, 57, 70, 0.12);
+  color: var(--status-late);
+}
+
+.notes-folder-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#noteVoiceBtn.is-recording {
+  background: rgba(230, 57, 70, 0.16);
+  color: var(--status-late);
+  animation: noteMicPulse 1s ease-in-out infinite;
+}
+
+.note-voice-interim {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+@keyframes noteMicPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 .notes-folder-chevron {
@@ -256,23 +381,25 @@
   gap: 3px;
   padding: 6px 10px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
   box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 10px 30px rgba(0, 0, 0, 0.07),
+    0 1px 3px rgba(0, 0, 0, 0.03),
+    inset 0 1px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.22);
   flex-wrap: wrap;
 }
 
 body.dark-mode .notes-toolbar {
-  background: rgba(34, 34, 38, 0.66);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    0 12px 32px rgba(0, 0, 0, 0.30),
+    inset 0 1px 1px rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .notes-toolbar .rte-btn {
@@ -339,11 +466,11 @@ body.dark-mode .notes-color-btn {
   z-index: 9999;
   padding: 8px 10px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(0, 0, 0, 0.09);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.75);
   gap: 8px;
   align-items: center;
 }
@@ -353,8 +480,8 @@ body.dark-mode .notes-color-btn {
 }
 
 body.dark-mode .notes-color-menu {
-  background: rgba(34, 34, 38, 0.92);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .notes-color-dot {

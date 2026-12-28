@@ -476,7 +476,7 @@
 .list-wrapper {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
 }
@@ -529,18 +529,84 @@
 }
 
 .list-select-cb {
+  appearance: none;
+  -webkit-appearance: none;
   width: 16px;
   height: 16px;
-  accent-color: var(--pantone-classic-blue);
+  border-radius: 4.5px;
+  border: 1.5px solid rgba(110, 110, 115, 0.34);
+  background: transparent;
   cursor: pointer;
   vertical-align: middle;
+  position: relative;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.list-select-cb:hover {
+  border-color: rgba(0, 113, 227, 0.65);
+}
+
+.list-select-cb:checked,
+.list-select-cb:indeterminate {
+  background: var(--pantone-classic-blue);
+  border-color: var(--pantone-classic-blue);
+}
+
+.list-select-cb:checked::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+
+.list-select-cb:indeterminate::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  width: 7px;
+  height: 2px;
+  background: #fff;
+  border-radius: 1px;
+}
+
+body.dark-mode .list-select-cb {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.label-tag-mini {
+  font-size: 9.5px;
+  padding: 1px 6px;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+.list-project-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.list-project-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* Today Group Card */
 .today-group-card {
   background: var(--bg-surface);
   border: 1.5px solid rgba(0, 113, 227, 0.28);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   overflow: hidden;
   margin-bottom: 18px;
   box-shadow: var(--shadow-sm);
@@ -710,24 +776,26 @@
   gap: 8px;
   padding: 8px 10px 8px 16px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.66);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.14),
-    0 2px 6px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    0 12px 36px rgba(0, 0, 0, 0.10),
+    0 2px 6px rgba(0, 0, 0, 0.04),
+    inset 0 1px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.22);
   max-width: calc(100vw - 24px);
   white-space: nowrap;
 }
 
 body.dark-mode .list-bulk-bar {
-  background: rgba(34, 34, 38, 0.72);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.20);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    0 14px 36px rgba(0, 0, 0, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .list-bulk-count {
@@ -925,6 +993,8 @@ body.dark-mode .list-bulk-bar {
   border-radius: var(--radius-full);
   background: rgba(0, 0, 0, 0.04);
   color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .due-badge.due-today {

@@ -136,8 +136,148 @@ export const notesMethods = {
     this.renderNotesList();
   },
 
+  _folderColorsKey() {
+    const uid = getCurrentAuthUser()?.id || 'local';
+    return `dm2_note_folder_colors_${uid}`;
+  },
+
+  getNoteFolderColors() {
+    try {
+      const raw = localStorage.getItem(this._folderColorsKey());
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  },
+
+  saveNoteFolderColors(map) {
+    try {
+      localStorage.setItem(this._folderColorsKey(), JSON.stringify(map || {}));
+    } catch (e) {}
+  },
+
+  openNoteFolderMenu(e, folderKey) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('noteFolderMenu');
+    if (!menu) return;
+    if (menu.classList.contains('open') && this._activeMenuFolder === folderKey) {
+      this.closeNoteFolderMenu();
+      return;
+    }
+    this._activeMenuFolder = folderKey;
+    const rect = e?.currentTarget?.getBoundingClientRect();
+    menu.classList.add('open');
+    if (rect) {
+      menu.style.left = Math.min(Math.max(8, rect.left), window.innerWidth - 210) + 'px';
+      menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - 140) + 'px';
+    }
+  },
+
+  closeNoteFolderMenu() {
+    const menu = document.getElementById('noteFolderMenu');
+    if (menu) menu.classList.remove('open');
+    this._activeMenuFolder = null;
+  },
+
+  renameActiveNoteFolder() {
+    const oldName = this._activeMenuFolder;
+    this.closeNoteFolderMenu();
+    if (!oldName || oldName === '__trash__') return;
+    const nextRaw = prompt('Rename folder:', oldName);
+    const newName = (nextRaw || '').trim();
+    if (!newName || newName === oldName) return;
+
+    const now = new Date().toISOString();
+    this.notes.forEach(n => {
+      if (!n.IsArchived && ((n.Folder || 'Notes').trim() || 'Notes') === oldName) {
+        n.Folder = newName;
+        n.UpdatedAt = now;
+        if (this._draftNoteId !== n.ID) this.persistNoteSave(n);
+      }
+    });
+
+    const colors = this.getNoteFolderColors();
+    if (colors[oldName]) {
+      colors[newName] = colors[oldName];
+      delete colors[oldName];
+      this.saveNoteFolderColors(colors);
+    }
+
+    if (this._notesFolder === oldName) this._notesFolder = newName;
+    if (this._openNoteFolders?.has(oldName)) this._openNoteFolders = new Set([newName]);
+
+    const cur = this.currentNote();
+    if (cur) this.syncNoteChrome(cur);
+    this.renderNotesList();
+    this.showToast(`Folder renamed to "${newName}"`);
+  },
+
+  setActiveNoteFolderColor(hex) {
+    const folder = this._activeMenuFolder;
+    this.closeNoteFolderMenu();
+    if (!folder || folder === '__trash__') return;
+    const colors = this.getNoteFolderColors();
+    colors[folder] = hex;
+    this.saveNoteFolderColors(colors);
+    this.renderNotesList();
+  },
+
+  deleteActiveNoteFolder() {
+    const folder = this._activeMenuFolder;
+    this.closeNoteFolderMenu();
+    if (!folder || folder === '__trash__') return;
+    const folderNotes = this.notes.filter(n => !n.IsArchived && ((n.Folder || 'Notes').trim() || 'Notes') === folder);
+    if (!confirm(`Delete folder "${folder}" and move ${folderNotes.length} note(s) to Recently Deleted?`)) return;
+
+    const now = new Date().toISOString();
+    folderNotes.forEach(n => {
+      if (this._draftNoteId === n.ID) {
+        this._draftNoteId = null;
+        this.notes = this.notes.filter(item => item.ID !== n.ID);
+        return;
+      }
+      n.IsArchived = true;
+      n.UpdatedAt = now;
+      this.persistNoteArchive(n.ID);
+    });
+
+    const colors = this.getNoteFolderColors();
+    if (colors[folder]) {
+      delete colors[folder];
+      this.saveNoteFolderColors(colors);
+    }
+
+    if (this._selectedNoteId && folderNotes.some(n => n.ID === this._selectedNoteId)) {
+      this._selectedNoteId = null;
+      this.showNotesEmpty(true);
+    }
+    this.renderNotes();
+    this.updateHeaderBadges();
+    this.showToast(`Folder "${folder}" moved to Recently Deleted`);
+  },
+
+  _isNoteEmpty(note) {
+    if (!note) return true;
+    const title = (note.Title || '').trim();
+    if (title) return false;
+    const body = note.Body || '';
+    if (/<(img|table)\b/i.test(body)) return false;
+    return !getDescPlainText(body).trim();
+  },
+
+  _discardEmptyDraftIfNeeded(excludeId = null) {
+    if (!this._draftNoteId || (excludeId && this._draftNoteId === excludeId)) return;
+    const draft = this.notes.find(n => n.ID === this._draftNoteId);
+    if (draft && this._isNoteEmpty(draft)) {
+      this.notes = this.notes.filter(n => n.ID !== this._draftNoteId);
+      if (this._selectedNoteId === this._draftNoteId) this._selectedNoteId = null;
+    }
+    this._draftNoteId = null;
+  },
+
   setNotesFolder(folder) {
     this.flushNoteSave();
+    this._discardEmptyDraftIfNeeded();
     this._notesFolder = folder;
     this._openNoteFolders = new Set([folder]);
     this.renderNotesList();
@@ -181,6 +321,12 @@ export const notesMethods = {
       const groupEl = document.createElement('div');
       groupEl.className = 'notes-folder-group' + (isOpen ? ' is-open' : '') + (isTrash ? ' is-trash' : '');
 
+      const folderColors = this.getNoteFolderColors();
+      const folderColor = isTrash ? 'var(--status-late)' : (folderColors[folderKey] || 'var(--pantone-classic-blue)');
+
+      const headerWrap = document.createElement('div');
+      headerWrap.className = 'notes-folder-header-wrap';
+
       const headerBtn = document.createElement('button');
       headerBtn.type = 'button';
       headerBtn.className = 'notes-folder-header';
@@ -188,7 +334,7 @@ export const notesMethods = {
         <svg class="notes-folder-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
-        <svg class="notes-folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="notes-folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${folderColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           ${isTrash
             ? '<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>'
             : '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>'}
@@ -197,7 +343,19 @@ export const notesMethods = {
         <span class="notes-folder-count">${folderNotes.length}</span>
       `;
       headerBtn.onclick = () => this.toggleNoteFolderOpen(folderKey);
-      groupEl.appendChild(headerBtn);
+      headerWrap.appendChild(headerBtn);
+
+      if (!isTrash) {
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'notes-folder-more-btn';
+        moreBtn.title = 'Folder options';
+        moreBtn.innerHTML = '⋯';
+        moreBtn.onclick = (ev) => this.openNoteFolderMenu(ev, folderKey);
+        headerWrap.appendChild(moreBtn);
+      }
+
+      groupEl.appendChild(headerWrap);
 
       if (isOpen) {
         const itemsWrap = document.createElement('div');
@@ -250,6 +408,7 @@ export const notesMethods = {
 
   createNote() {
     this.flushNoteSave();
+    this._discardEmptyDraftIfNeeded();
     const now = new Date().toISOString();
     const activeNote = this.currentNote();
     const folder = (activeNote && !activeNote.IsArchived && activeNote.Folder)
@@ -271,8 +430,8 @@ export const notesMethods = {
       UpdatedAt: now
     };
     this._openNoteFolders = new Set([folder]);
+    this._draftNoteId = note.ID;
     this.notes.unshift(note);
-    this.persistNoteSave(note);
     this.openNote(note.ID, true);
     this.renderNotes();
     setTimeout(() => {
@@ -282,7 +441,11 @@ export const notesMethods = {
   },
 
   openNote(noteId, isNew) {
-    if (this._selectedNoteId && this._selectedNoteId !== noteId) this.flushNoteSave();
+    if (this._selectedNoteId && this._selectedNoteId !== noteId) {
+      this.noteStopVoiceInput();
+      this.flushNoteSave();
+      this._discardEmptyDraftIfNeeded(noteId);
+    }
     const note = this.notes.find(n => n.ID === noteId);
     if (!note) return;
     this._selectedNoteId = noteId;
@@ -347,6 +510,19 @@ export const notesMethods = {
     const body = document.getElementById('noteBodyEditor');
     if (title) note.Title = title.value;
     if (body) note.Body = body.innerHTML;
+
+    // Never persist a brand-new note that has no input
+    if (this._isNoteEmpty(note)) {
+      this._noteDirty = false;
+      const label = document.getElementById('noteAutosaveLabel');
+      if (label) label.textContent = '';
+      return;
+    }
+
+    if (this._draftNoteId === note.ID) {
+      this._draftNoteId = null;
+    }
+
     if (!note.Title || !note.Title.trim()) {
       const plain = getDescPlainText(note.Body);
       note.Title = plain ? plain.slice(0, 48) : 'New Note';
@@ -710,6 +886,170 @@ export const notesMethods = {
       this.onNoteEditorChange();
     };
     reader.readAsDataURL(file);
+  },
+
+  _commitVoiceInterim(removeOnly = false) {
+    const span = this._voiceInterimNode;
+    if (!span) return false;
+    this._voiceInterimNode = null;
+    const text = (span.textContent || '').trim();
+    const parent = span.parentNode;
+    if (!parent) return false;
+    if (removeOnly || !text) {
+      parent.removeChild(span);
+      return false;
+    }
+    const textNode = document.createTextNode(text + ' ');
+    parent.replaceChild(textNode, span);
+    const sel = window.getSelection();
+    if (sel) {
+      const range = document.createRange();
+      range.setStartAfter(textNode);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    return true;
+  },
+
+  _ensureVoiceInterimSpan(editor) {
+    if (this._voiceInterimNode && editor.contains(this._voiceInterimNode)) {
+      return this._voiceInterimNode;
+    }
+    const span = document.createElement('span');
+    span.className = 'note-voice-interim';
+    if (document.activeElement !== editor) {
+      editor.focus();
+    }
+    const sel = window.getSelection();
+    let range = (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer))
+      ? sel.getRangeAt(0)
+      : null;
+    if (!range) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+    } else {
+      range.deleteContents();
+    }
+    range.insertNode(span);
+    const after = document.createRange();
+    after.setStartAfter(span);
+    after.collapse(true);
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(after);
+    }
+    this._voiceInterimNode = span;
+    return span;
+  },
+
+  noteToggleVoiceInput() {
+    if (this._noteListening) {
+      this.noteStopVoiceInput();
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      this.showToast('Voice input is not supported in this browser', 'warning');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || 'vi-VN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    const btn = document.getElementById('noteVoiceBtn');
+    recognition.onstart = () => {
+      this._noteListening = true;
+      this._voiceInterimNode = null;
+      if (btn) btn.classList.add('is-recording');
+      this.showToast('Listening… click mic to stop');
+    };
+    recognition.onresult = (event) => {
+      const editor = document.getElementById('noteBodyEditor');
+      if (!editor) return;
+
+      let finalText = '';
+      let interimText = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        const piece = res[0]?.transcript || '';
+        if (res.isFinal) {
+          finalText += piece;
+        } else {
+          interimText += piece;
+        }
+      }
+
+      const cleanFinal = finalText.trim();
+      const cleanInterim = interimText.trim();
+
+      if (cleanFinal) {
+        const span = this._ensureVoiceInterimSpan(editor);
+        const textNode = document.createTextNode(cleanFinal + ' ');
+        span.parentNode?.replaceChild(textNode, span);
+        this._voiceInterimNode = null;
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.setStartAfter(textNode);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        this.onNoteEditorChange();
+      }
+
+      if (cleanInterim) {
+        const span = this._ensureVoiceInterimSpan(editor);
+        span.textContent = cleanInterim;
+        const sel = window.getSelection();
+        if (sel) {
+          const range = document.createRange();
+          range.setStartAfter(span);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } else if (!cleanFinal && this._voiceInterimNode) {
+        this._commitVoiceInterim(true);
+      }
+    };
+    recognition.onerror = (event) => {
+      if (event.error !== 'no-speech' && event.error !== 'aborted') {
+        this.showToast('Voice input error: ' + event.error, 'error');
+      }
+      this.noteStopVoiceInput();
+    };
+    recognition.onend = () => {
+      if (this._commitVoiceInterim(false)) {
+        this.onNoteEditorChange();
+      }
+      this._noteListening = false;
+      this._noteRecognition = null;
+      if (btn) btn.classList.remove('is-recording');
+    };
+
+    this._noteRecognition = recognition;
+    try {
+      recognition.start();
+    } catch (err) {
+      this.noteStopVoiceInput();
+    }
+  },
+
+  noteStopVoiceInput() {
+    if (this._noteRecognition) {
+      try { this._noteRecognition.stop(); } catch (e) {}
+      this._noteRecognition = null;
+    }
+    if (this._commitVoiceInterim(false)) {
+      this.onNoteEditorChange();
+    }
+    this._noteListening = false;
+    const btn = document.getElementById('noteVoiceBtn');
+    if (btn) btn.classList.remove('is-recording');
   },
 
   initNoteEditorExtras() {
