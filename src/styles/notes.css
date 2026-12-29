@@ -14,6 +14,14 @@
   box-shadow: var(--shadow-sm);
 }
 
+.notes-app.rail-hidden {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.notes-app.rail-hidden .notes-rail {
+  display: none !important;
+}
+
 .notes-rail {
   background: #F7F7F8;
   border-right: 1px solid var(--border-subtle);
@@ -638,4 +646,100 @@ body.dark-mode .notes-color-menu {
   .goals-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* -------------------------------------------------------------
+   NOTES VIEW — Dark Mode Refinements
+   ------------------------------------------------------------- */
+body.dark-mode .notes-app {
+  background: var(--bg-surface);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+body.dark-mode .notes-rail {
+  background: var(--bg-canvas);
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .notes-folder-header-wrap:hover,
+body.dark-mode .notes-list-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body.dark-mode .notes-folder-more-btn:hover,
+body.dark-mode .notes-icon-action:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--text-primary);
+}
+
+body.dark-mode .notes-folder-count {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-secondary);
+}
+
+body.dark-mode .notes-list-item.active {
+  background: rgba(0, 113, 227, 0.22);
+}
+
+body.dark-mode .notes-editor-pane {
+  background: var(--bg-surface);
+}
+
+body.dark-mode .notes-editor-pane.empty-state {
+  background: var(--bg-canvas);
+}
+
+body.dark-mode .notes-title {
+  color: var(--text-primary);
+}
+
+body.dark-mode .notes-title::placeholder,
+body.dark-mode .notes-body:empty::before {
+  color: rgba(255, 255, 255, 0.26);
+}
+
+body.dark-mode .notes-body {
+  color: var(--text-primary);
+}
+
+body.dark-mode .notes-body a {
+  color: #5AC8FA;
+}
+
+body.dark-mode .notes-size-select option,
+body.dark-mode .notes-folder-select option {
+  background: #1C1C1E;
+  color: #F5F5F7;
+}
+
+body.dark-mode .notes-color-dot {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+body.dark-mode .notes-color-dot.active {
+  box-shadow: 0 0 0 2px #1C1C1E, 0 0 0 4px var(--pantone-classic-blue);
+}
+
+body.dark-mode .notes-icon-action.on {
+  color: #FFD60A;
+  background: rgba(255, 214, 10, 0.18);
+}
+
+body.dark-mode .notes-icon-action.danger:hover {
+  color: #FF6B6B;
+  background: rgba(230, 57, 70, 0.22);
+}
+
+body.dark-mode .notes-drop-hint {
+  background: rgba(0, 113, 227, 0.16);
+  border-color: rgba(90, 200, 250, 0.55);
+  color: #5AC8FA;
+}
+
+body.dark-mode .notes-empty-hero svg {
+  stroke: rgba(255, 255, 255, 0.28);
+}
+
+body.dark-mode .notes-folder-color-row {
+  border-color: rgba(255, 255, 255, 0.10);
 }

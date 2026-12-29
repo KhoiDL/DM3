@@ -2,7 +2,7 @@ import { PANTONE_PALETTE, INITIAL_SAMPLE_TASKS, getDateOffset } from '../../lib/
 import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
 import { toggleChecklistInEditor, handleChecklistKeydown, indentChecklistInEditor, setRichEditorContent } from '../../lib/checklist.js';
 import { insertTableInEditor, handleTableKeydown, hideTableToolbar } from '../../lib/tableEditor.js';
-import { getCurrentAuthUser, openAuthModal } from '../../services/auth.js';
+import { getCurrentAuthUser, openAuthModal, getUserPreferences, saveUserPreferences } from '../../services/auth.js';
 import { gcalSync } from '../../services/gcalSync.js';
 
 export const tasksMethods = {
@@ -26,7 +26,32 @@ export const tasksMethods = {
     const taskForm = document.getElementById('taskForm');
     if (taskForm) {
       taskForm.addEventListener('input', () => this.refreshTaskEntryPreviews());
-      taskForm.addEventListener('change', () => this.refreshTaskEntryPreviews());
+      taskForm.addEventListener('change', (e) => {
+        this.refreshTaskEntryPreviews();
+        const sidebarField = e.target?.closest?.('.task-modal-sidebar .entry-field.is-open');
+        if (sidebarField && (e.target.tagName === 'SELECT' || e.target.type === 'date')) {
+          sidebarField.classList.remove('is-open');
+          this._syncTaskPillBackdrop();
+        }
+      });
+      taskForm.addEventListener('click', (e) => {
+        if (e.target?.closest?.('.task-modal-sidebar .entry-field[data-entry="label"] .tag-chip, .task-modal-sidebar .entry-field[data-entry="label"] .tag-suggestion-chip')) {
+          setTimeout(() => {
+            this.refreshTaskEntryPreviews();
+            const labelField = document.querySelector('#taskModal .task-modal-sidebar .entry-field[data-entry="label"]');
+            if (labelField) labelField.classList.remove('is-open');
+            this._syncTaskPillBackdrop();
+          }, 0);
+        }
+      });
+      taskForm.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target?.matches?.('#taskAssignee, #taskLabel')) {
+          e.preventDefault();
+          this.refreshTaskEntryPreviews();
+          e.target.closest('.entry-field')?.classList.remove('is-open');
+          this._syncTaskPillBackdrop();
+        }
+      });
     }
     this._draftListenersAttached = true;
   },
@@ -609,6 +634,9 @@ export const tasksMethods = {
           document.getElementById('taskLabel').value = lbl;
           this.selectColorSwatch(labelMap[lbl]);
           this.saveFormDraft();
+          this.refreshTaskEntryPreviews();
+          const labelField = document.querySelector('#taskModal .task-modal-sidebar .entry-field[data-entry="label"]');
+          if (labelField) labelField.classList.remove('is-open');
         };
         container.appendChild(chip);
       });
@@ -858,6 +886,11 @@ export const tasksMethods = {
   },
 
   _readRawTodayQueue() {
+    const prefs = getUserPreferences();
+    const remote = prefs?.todayQueue;
+    if (remote && typeof remote === 'object' && Array.isArray(remote.taskIds)) {
+      return { date: String(remote.date || ''), taskIds: remote.taskIds };
+    }
     try {
       const raw = localStorage.getItem(this._todayQueueKey());
       if (raw) {
@@ -876,6 +909,7 @@ export const tasksMethods = {
     try {
       localStorage.setItem(this._todayQueueKey(), JSON.stringify(payload));
     } catch (e) {}
+    saveUserPreferences({ todayQueue: payload });
     return payload;
   },
 
@@ -911,6 +945,15 @@ export const tasksMethods = {
     const today = this._getLocalTodayYMD();
     const raw = this._readRawTodayQueue();
     const isNewDay = raw.date && raw.date !== today;
+
+    // Do not wipe saved Today IDs before tasks have loaded from DB
+    if (!this.tasks || this.tasks.length === 0) {
+      if (isNewDay) {
+        this.saveTodayQueue([]);
+        return [];
+      }
+      return raw.taskIds;
+    }
 
     let archivedCount = 0;
     let taskChanged = false;
@@ -954,7 +997,7 @@ export const tasksMethods = {
     if (checked) this._selectedListTaskIds.add(taskId);
     else this._selectedListTaskIds.delete(taskId);
     this.updateListBulkBar();
-    const row = document.querySelector(`#table-tasks-body tr[data-task-id="${taskId}"], #today-tasks-list .today-task-row[data-task-id="${taskId}"]`);
+    const row = document.querySelector(`#table-tasks-body tr[data-task-id="${taskId}"], #today-tasks-list tr[data-task-id="${taskId}"]`);
     if (row) row.classList.toggle('is-selected', !!checked);
   },
 
@@ -1088,89 +1131,7 @@ export const tasksMethods = {
       return a.DueDate.localeCompare(b.DueDate);
     });
 
-    // 1. Render Today Group (respects same filters & hide-others toggle as Task Pool)
-    const todayTasks = filtered.filter(t => todayIdSet.has(t.ID));
-
-    if (todayCountEl) todayCountEl.textContent = String(todayTasks.length);
-    if (todayContainer) {
-      todayContainer.innerHTML = '';
-      if (todayTasks.length === 0) {
-        todayContainer.innerHTML = '<div class="today-empty">Select tasks in All task below and click <strong>Move to Today</strong>.</div>';
-      } else {
-        const appendTodayRow = (t) => {
-          const countdown = this.getDueCountdown(t.DueDate, t.Status);
-          const isChecked = this._selectedListTaskIds.has(t.ID);
-          const item = document.createElement('div');
-          item.className = 'today-task-row' + (isChecked ? ' is-selected' : '');
-          item.dataset.taskId = t.ID;
-          item.onclick = () => this.openEditModal(t.ID);
-          item.innerHTML = `
-            <input type="checkbox" class="list-select-cb" ${isChecked ? 'checked' : ''}
-              onclick="event.stopPropagation();"
-              onchange="app.toggleListTaskSelection('${t.ID}', this.checked)">
-            <div class="today-task-main">
-              <span class="today-task-title">${escapeHtml(t.Title)}</span>
-              ${t.Assignee && this.isAssignedToOther(t) ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:rgba(0,113,227,0.10);color:#0071e3;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(t.Assignee)}</span>` : ''}
-              <span class="label-tag" style="background-color: ${t.LabelColor || '#0071e3'}; font-size: 10px; padding: 1px 7px;">${escapeHtml(t.Label || 'General')}</span>
-            </div>
-            <div class="today-task-meta">
-              <span class="priority-badge-sm badge-${(t.Priority || 'q2').toLowerCase()}">${t.Priority || 'Q2'}</span>
-              <span class="due-badge ${countdown.className}">${countdown.text}</span>
-            </div>
-          `;
-          todayContainer.appendChild(item);
-        };
-
-        const todayMy = todayTasks.filter(t => !this.isAssignedToOther(t));
-        const todayOthers = todayTasks.filter(t => this.isAssignedToOther(t));
-
-        if (todayOthers.length > 0) {
-          if (todayMy.length > 0) {
-            const h = document.createElement('div');
-            h.className = 'today-group-subhead';
-            h.textContent = `My Tasks (${todayMy.length})`;
-            todayContainer.appendChild(h);
-            sortTasks(todayMy).forEach(appendTodayRow);
-          }
-          const groups = {};
-          todayOthers.forEach(t => {
-            const key = t.Assignee.trim();
-            if (!groups[key]) groups[key] = [];
-            groups[key].push(t);
-          });
-          Object.keys(groups).sort().forEach(person => {
-            const h = document.createElement('div');
-            h.className = 'today-group-subhead is-other';
-            h.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(person)} (${groups[person].length})</span>`;
-            todayContainer.appendChild(h);
-            sortTasks(groups[person]).forEach(appendTodayRow);
-          });
-        } else {
-          sortTasks(todayTasks).forEach(appendTodayRow);
-        }
-      }
-    }
-
-    // 2. Render Task Pool (exclude tasks already in Today)
-    const poolTasks = filtered.filter(t => !todayIdSet.has(t.ID));
-    this._lastVisiblePoolIds = poolTasks.map(t => t.ID);
-    if (poolCountEl) poolCountEl.textContent = String(poolTasks.length);
-
-    // Prune stale selected IDs that are no longer active
-    const activeAllSet = new Set(this.getActiveTasks().map(t => t.ID));
-    [...this._selectedListTaskIds].forEach(id => {
-      if (!activeAllSet.has(id)) this._selectedListTaskIds.delete(id);
-    });
-
-    tbody.innerHTML = '';
-
-    if (poolTasks.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching tasks in All task</td></tr>';
-      this.updateListBulkBar();
-      return;
-    }
-
-    const appendTaskRow = (t) => {
+    const buildTaskRow = (t) => {
       const countdown = this.getDueCountdown(t.DueDate, t.Status);
       const descText = t.Description ? getDescPlainText(t.Description).trim() : '';
       const imgCount = (t.Images && Array.isArray(t.Images)) ? t.Images.length : 0;
@@ -1212,8 +1173,66 @@ export const tasksMethods = {
           <span class="due-badge ${countdown.className}">${countdown.text}</span>
         </td>
       `;
-      tbody.appendChild(tr);
+      return tr;
     };
+
+    // 1. Render Today Group (respects same filters & hide-others toggle as All task)
+    const todayTasks = filtered.filter(t => todayIdSet.has(t.ID));
+
+    if (todayCountEl) todayCountEl.textContent = String(todayTasks.length);
+    if (todayContainer) {
+      todayContainer.innerHTML = '';
+      if (todayTasks.length === 0) {
+        todayContainer.innerHTML = '<tr><td colspan="7" class="today-empty">Select tasks in All task below and click <strong>Move to Today</strong>.</td></tr>';
+      } else {
+        const todayMy = todayTasks.filter(t => !this.isAssignedToOther(t));
+        const todayOthers = todayTasks.filter(t => this.isAssignedToOther(t));
+
+        if (todayOthers.length > 0) {
+          if (todayMy.length > 0) {
+            const h = document.createElement('tr');
+            h.innerHTML = `<td colspan="7" style="background:var(--bg-subtle);font-size:11.5px;font-weight:700;color:var(--text-secondary);padding:8px 14px;">My Tasks (${todayMy.length})</td>`;
+            todayContainer.appendChild(h);
+            sortTasks(todayMy).forEach(t => todayContainer.appendChild(buildTaskRow(t)));
+          }
+          const groups = {};
+          todayOthers.forEach(t => {
+            const key = t.Assignee.trim();
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(t);
+          });
+          Object.keys(groups).sort().forEach(person => {
+            const h = document.createElement('tr');
+            h.innerHTML = `<td colspan="7" style="background:rgba(0,113,227,0.06);font-size:11.5px;font-weight:700;color:#0071e3;padding:8px 14px;"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(person)} (${groups[person].length})</span></td>`;
+            todayContainer.appendChild(h);
+            sortTasks(groups[person]).forEach(t => todayContainer.appendChild(buildTaskRow(t)));
+          });
+        } else {
+          sortTasks(todayTasks).forEach(t => todayContainer.appendChild(buildTaskRow(t)));
+        }
+      }
+    }
+
+    // 2. Render Task Pool (exclude tasks already in Today)
+    const poolTasks = filtered.filter(t => !todayIdSet.has(t.ID));
+    this._lastVisiblePoolIds = poolTasks.map(t => t.ID);
+    if (poolCountEl) poolCountEl.textContent = String(poolTasks.length);
+
+    // Prune stale selected IDs that are no longer active
+    const activeAllSet = new Set(this.getActiveTasks().map(t => t.ID));
+    [...this._selectedListTaskIds].forEach(id => {
+      if (!activeAllSet.has(id)) this._selectedListTaskIds.delete(id);
+    });
+
+    tbody.innerHTML = '';
+
+    if (poolTasks.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No matching tasks in All task</td></tr>';
+      this.updateListBulkBar();
+      return;
+    }
+
+    const appendTaskRow = (t) => tbody.appendChild(buildTaskRow(t));
 
     const myTasks = poolTasks.filter(t => !this.isAssignedToOther(t));
     const othersTasks = poolTasks.filter(t => this.isAssignedToOther(t));
@@ -1635,6 +1654,80 @@ export const tasksMethods = {
     this.saveFormDraft();
   },
 
+  rteToggleNotePicker(e) {
+    e.stopPropagation();
+    const dropdown = document.getElementById('taskNoteLinkPickerDropdown');
+    const other = document.getElementById('taskLinkPickerDropdown');
+    if (other) other.classList.remove('open');
+    if (!dropdown) return;
+
+    const isOpen = dropdown.classList.contains('open');
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      this._rtePickerSavedRange = sel.getRangeAt(0).cloneRange();
+    }
+    if (isOpen) {
+      dropdown.classList.remove('open');
+      return;
+    }
+
+    const btn = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    dropdown.style.left = Math.min(rect.left, window.innerWidth - 280) + 'px';
+    dropdown.style.top = (rect.bottom + 6) + 'px';
+
+    this.rteFilterNotePicker('');
+    dropdown.classList.add('open');
+    setTimeout(() => {
+      const s = document.getElementById('taskNoteLinkSearch');
+      if (s) { s.value = ''; s.focus(); }
+    }, 50);
+  },
+
+  rteFilterNotePicker(query) {
+    const list = document.getElementById('taskNoteLinkOptionsList');
+    if (!list) return;
+    const q = (query || '').toLowerCase();
+    const candidates = (this.notes || []).filter(n =>
+      !n.IsArchived && (!q || (n.Title || '').toLowerCase().includes(q))
+    ).slice(0, 20);
+
+    list.innerHTML = '';
+    if (candidates.length === 0) {
+      list.innerHTML = '<div style="padding:10px 14px; font-size:12px; color:var(--text-tertiary);">No notes found</div>';
+      return;
+    }
+    candidates.forEach(n => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'task-link-option';
+      btn.innerHTML = `<span class="tlo-title">${escapeHtml(n.Title || 'Untitled')}</span>`;
+      btn.onclick = (ev) => { ev.stopPropagation(); this.rteInsertNoteLink(n); };
+      list.appendChild(btn);
+    });
+  },
+
+  rteInsertNoteLink(note) {
+    const editor = document.getElementById('taskDescription');
+    if (!editor) return;
+    editor.focus();
+
+    if (this._rtePickerSavedRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(this._rtePickerSavedRange);
+      this._rtePickerSavedRange = null;
+    }
+
+    const chip = `<a href="#note-${note.ID}" class="note-chip" data-note-id="${note.ID}" onclick="event.preventDefault(); app.switchView('notes'); app.openNote('${note.ID}')">${escapeHtml(note.Title || 'Untitled')}</a>&#8203;`;
+    document.execCommand('insertHTML', false, chip);
+
+    const dropdown = document.getElementById('taskNoteLinkPickerDropdown');
+    if (dropdown) dropdown.classList.remove('open');
+
+    this.saveFormDraft();
+  },
+
   /* ═══════════════════════════════════════════════════════════
      YEARLY GOALS VIEW (Backed by "Yearlygoal" Google Sheet)
      ═══════════════════════════════════════════════════════════ */
@@ -1830,6 +1923,8 @@ export const tasksMethods = {
         return !!getDescPlainText(document.getElementById('taskAcceptanceCriteria')?.innerHTML || '');
       case 'deps':
         return Array.isArray(window._currentDepsSelection) && window._currentDepsSelection.length > 0;
+      case 'recurring':
+        return !!document.getElementById('recurringEnabled')?.checked;
       case 'dueDate':
         return !!(document.getElementById('taskDueDate')?.value || '').trim();
       case 'startDate':
@@ -1854,14 +1949,20 @@ export const tasksMethods = {
     if (!field) return;
     const willOpen = forceOpen !== null ? !!forceOpen : !field.classList.contains('is-open');
     if (willOpen) {
+      const isSidebarEntry = !!field.closest('.task-modal-sidebar');
       document.querySelectorAll('#taskModal .entry-field.is-open').forEach(other => {
         const otherKey = other.dataset.entry;
-        if (otherKey && otherKey !== entryKey && otherKey !== 'description' && !this._hasTaskEntryValue(otherKey)) {
+        if (!otherKey || otherKey === entryKey || otherKey === 'description') return;
+        const otherIsSidebar = !!other.closest('.task-modal-sidebar');
+        if (isSidebarEntry && otherIsSidebar) {
+          other.classList.remove('is-open');
+        } else if (!this._hasTaskEntryValue(otherKey)) {
           other.classList.remove('is-open');
         }
       });
     }
     field.classList.toggle('is-open', willOpen);
+    this._syncTaskPillBackdrop();
     if (willOpen) {
       const candidates = [...field.querySelectorAll('.entry-box input:not([type="hidden"]):not([type="file"]), .entry-box select, .entry-box textarea, .entry-box [contenteditable="true"]')];
       const target = candidates.find(el => !el.closest('.task-link-picker-dropdown') && el.offsetParent !== null) || candidates[0];
@@ -1885,10 +1986,26 @@ export const tasksMethods = {
     }
   },
 
+  _syncTaskPillBackdrop() {
+    const modal = document.getElementById('taskModal');
+    if (!modal) return;
+    const hasOpenPill = !!modal.querySelector('.task-modal-sidebar .entry-field.is-open');
+    modal.classList.toggle('has-pill-open', hasOpenPill);
+  },
+
+  closeTaskPillSubModal() {
+    document.querySelectorAll('#taskModal .task-modal-sidebar .entry-field.is-open').forEach(el => {
+      el.classList.remove('is-open');
+    });
+    this._syncTaskPillBackdrop();
+    this.refreshTaskEntryPreviews();
+  },
+
   resetTaskModalEntries() {
     document.querySelectorAll('#taskModal .entry-field.is-open').forEach(el => {
       el.classList.remove('is-open');
     });
+    this._syncTaskPillBackdrop();
     const descField = document.querySelector('#taskModal .entry-field[data-entry="description"]');
     if (descField) descField.classList.add('is-open');
     const menu = document.getElementById('taskStatusMenu');
@@ -1955,29 +2072,33 @@ export const tasksMethods = {
     const descPreview = descPlain || (imgCount > 0 ? `${imgCount} image${imgCount > 1 ? 's' : ''} attached` : '');
     setPreview('preview-taskDescription', descPreview, 'Add description...');
 
-    setPreview('preview-taskDueDate', document.getElementById('taskDueDate')?.value || '', 'No date');
-    setPreview('preview-taskStartDate', document.getElementById('taskStartDate')?.value || '', 'No date');
-    setPreview('preview-taskAssignee', document.getElementById('taskAssignee')?.value || '', 'Unassigned');
+    setPreview('preview-taskDueDate', document.getElementById('taskDueDate')?.value || '', 'Due date');
+    setPreview('preview-taskStartDate', document.getElementById('taskStartDate')?.value || '', 'Start date');
+    setPreview('preview-taskAssignee', document.getElementById('taskAssignee')?.value || '', 'Assignee');
 
     const prio = document.getElementById('taskPriority')?.value || 'Q2';
-    setPreview('preview-taskPriority', prio, 'Q2');
+    setPreview('preview-taskPriority', prio, 'Priority');
 
     const lbl = document.getElementById('taskLabel')?.value || '';
-    setPreview('preview-taskLabel', lbl, 'General');
+    setPreview('preview-taskLabel', lbl, 'Label');
 
     const projSel = document.getElementById('taskProjectId');
     const projText = (projSel && projSel.value) ? (projSel.options[projSel.selectedIndex]?.textContent || '') : '';
-    setPreview('preview-taskProjectId', projText, 'No Project');
+    setPreview('preview-taskProjectId', projText, 'Project');
 
     const parentSel = document.getElementById('taskParentId');
     const parentText = (parentSel && parentSel.value) ? (parentSel.options[parentSel.selectedIndex]?.textContent || '') : '';
-    setPreview('preview-taskParentId', parentText, 'None');
+    setPreview('preview-taskParentId', parentText, 'Sub task of');
 
     const ac = getDescPlainText(document.getElementById('taskAcceptanceCriteria')?.innerHTML || '');
     setPreview('preview-taskAcceptanceCriteria', ac, 'Add criteria...');
 
     const depsCount = Array.isArray(window._currentDepsSelection) ? window._currentDepsSelection.length : 0;
-    setPreview('preview-taskDeps', depsCount > 0 ? `${depsCount} task${depsCount > 1 ? 's' : ''}` : '', 'None');
+    setPreview('preview-taskDeps', depsCount > 0 ? `${depsCount} task${depsCount > 1 ? 's' : ''}` : '', 'Depend on');
+
+    const recEnabled = !!document.getElementById('recurringEnabled')?.checked;
+    const recCycle = document.getElementById('recurringCycle')?.value || 'weekly';
+    setPreview('preview-taskRecurring', recEnabled ? (recCycle.charAt(0).toUpperCase() + recCycle.slice(1)) : '', 'Off');
   },
 
   closeModal(clearDraft = false) {

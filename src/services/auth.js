@@ -13,6 +13,28 @@ export function getCurrentAuthEmail() {
   return currentAuthEmail;
 }
 
+export function getUserPreferences() {
+  return currentAuthUser?.user_metadata || {};
+}
+
+export async function saveUserPreferences(patch) {
+  if (!supabase || !currentAuthUser) return;
+  currentAuthUser.user_metadata = {
+    ...(currentAuthUser.user_metadata || {}),
+    ...patch,
+  };
+  try {
+    const { data, error } = await supabase.auth.updateUser({ data: patch });
+    if (error) {
+      console.error('Failed to save user preferences to DB:', error);
+    } else if (data?.user) {
+      currentAuthUser = data.user;
+    }
+  } catch (err) {
+    console.error('Exception saving user preferences:', err);
+  }
+}
+
 export function switchAuthTab(mode) {
   authMode = mode;
   const tabIn = document.getElementById('authTabSignIn');
@@ -78,6 +100,7 @@ export async function handleAuthSubmit(e) {
       closeAuthModal();
       updateAuthUI();
       if (window.app) {
+        if (window.app.applyUserPrefs) window.app.applyUserPrefs(true);
         window.app.loadTasks();
         window.app.loadP2Projects();
         window.app.loadGoals();
@@ -136,6 +159,9 @@ export function closeAuthModal() {
 }
 
 export function handleProfilePillClick() {
+  if (window.app && window.app.closeMobileSidebar) {
+    window.app.closeMobileSidebar();
+  }
   if (currentAuthUser) {
     if (window.app && window.app.openProfileModal) {
       window.app.openProfileModal();
@@ -185,6 +211,7 @@ export async function initAuthSession() {
     updateAuthUI();
     if (window.gcalSync) window.gcalSync.loadForCurrentUser(session);
     if (window.app) {
+      if (window.app.applyUserPrefs) window.app.applyUserPrefs(true);
       window.app.loadTasks();
       window.app.loadP2Projects();
       window.app.loadGoals();

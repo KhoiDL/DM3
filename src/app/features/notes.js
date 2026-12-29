@@ -1,7 +1,7 @@
 import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
 import { toggleChecklistInEditor, handleChecklistKeydown, indentChecklistInEditor } from '../../lib/checklist.js';
 import { insertTableInEditor, handleTableKeydown } from '../../lib/tableEditor.js';
-import { getCurrentAuthUser } from '../../services/auth.js';
+import { getCurrentAuthUser, getUserPreferences, saveUserPreferences } from '../../services/auth.js';
 
 export const notesMethods = {
   loadNotes() {
@@ -142,6 +142,10 @@ export const notesMethods = {
   },
 
   getNoteFolderColors() {
+    const prefs = getUserPreferences();
+    if (prefs?.noteFolderColors && typeof prefs.noteFolderColors === 'object') {
+      return { ...prefs.noteFolderColors };
+    }
     try {
       const raw = localStorage.getItem(this._folderColorsKey());
       return raw ? JSON.parse(raw) : {};
@@ -151,9 +155,11 @@ export const notesMethods = {
   },
 
   saveNoteFolderColors(map) {
+    const clean = { ...(map || {}) };
     try {
-      localStorage.setItem(this._folderColorsKey(), JSON.stringify(map || {}));
+      localStorage.setItem(this._folderColorsKey(), JSON.stringify(clean));
     } catch (e) {}
+    saveUserPreferences({ noteFolderColors: clean });
   },
 
   openNoteFolderMenu(e, folderKey) {
@@ -406,9 +412,19 @@ export const notesMethods = {
     if (editor) editor.style.display = empty ? 'none' : 'flex';
   },
 
+  toggleNotesRail(forceHidden = null) {
+    const appEl = document.querySelector('#view-notes .notes-app');
+    if (!appEl) return;
+    const hide = forceHidden !== null ? !!forceHidden : !appEl.classList.contains('rail-hidden');
+    appEl.classList.toggle('rail-hidden', hide);
+    const btn = document.getElementById('noteToggleRailBtn');
+    if (btn) btn.classList.toggle('active', !hide);
+  },
+
   createNote() {
     this.flushNoteSave();
     this._discardEmptyDraftIfNeeded();
+    this.toggleNotesRail(true);
     const now = new Date().toISOString();
     const activeNote = this.currentNote();
     const folder = (activeNote && !activeNote.IsArchived && activeNote.Folder)

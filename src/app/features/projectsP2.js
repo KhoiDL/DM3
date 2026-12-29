@@ -64,7 +64,7 @@ export const projectsP2Methods = {
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       const status = this._computeP2Status(projTasks);
       const statusClass = status === 'Done' ? 'done' : (status === 'In progress' ? 'in-progress' : 'not-started');
-      const statusLabel = status === 'Done' ? '✓ Done' : (status === 'In progress' ? '⚡ In progress' : '○ Not started');
+      const statusLabel = status === 'Done' ? 'Done' : (status === 'In progress' ? 'In progress' : 'Not started');
 
       const card = document.createElement('div');
       card.className = `p2-project-card status-${statusClass}`;
@@ -88,10 +88,6 @@ export const projectsP2Methods = {
           <span>·</span>
           <span>${done} done (${pct}%)</span>
           ${proj.DueDate ? `<span>·</span><span>Due ${escapeHtml(proj.DueDate)}</span>` : ''}
-        </div>
-        <div class="p2-card-actions">
-          <button type="button" class="primary-action" onclick="event.stopPropagation();app.openP2Detail('${proj.ID}')">Open Mindmap</button>
-          <button type="button" onclick="event.stopPropagation();app.openP2EditProject('${proj.ID}')">Edit</button>
         </div>
       `;
       grid.appendChild(card);
@@ -2109,10 +2105,15 @@ export const projectsP2Methods = {
     const d = dueEl.value;
     if (s && d && s > d) {
       startEl.setCustomValidity('Start date must be on or before Due date');
-      warnEl.textContent = '⚠ Start date cannot be after Due date.';
+      warnEl.textContent = 'Start date cannot be after Due date.';
       warnEl.style.display = 'block';
+      if (!this._dateInvalidNotified && typeof this.showToast === 'function') {
+        this._dateInvalidNotified = true;
+        this.showToast('Start date cannot be after Due date', 'warning');
+      }
       return false;
     }
+    this._dateInvalidNotified = false;
     startEl.setCustomValidity('');
     warnEl.style.display = 'none';
     return true;
@@ -2168,6 +2169,14 @@ export const projectsP2Methods = {
     const wrap = document.getElementById('depsChipsWrap');
     if (!dd || !wrap) return;
     this.filterDepsOptions(document.getElementById('depsSearchInput')?.value || '');
+    if (dd.closest('.task-modal-sidebar')) {
+      dd.style.width = '';
+      dd.style.left = '';
+      dd.style.top = '';
+      dd.style.bottom = '';
+      dd.classList.add('open');
+      return;
+    }
     const rect = wrap.getBoundingClientRect();
     dd.style.width = Math.max(260, rect.width) + 'px';
     dd.style.left = rect.left + 'px';

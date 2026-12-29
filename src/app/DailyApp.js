@@ -1,5 +1,5 @@
 import { escapeHtml } from '../lib/dom.js';
-import { getCurrentAuthEmail } from '../services/auth.js';
+import { getCurrentAuthEmail, getUserPreferences, saveUserPreferences } from '../services/auth.js';
 import { gcalSync } from '../services/gcalSync.js';
 import {
   tableAddRow,
@@ -31,6 +31,7 @@ export class DailyApp {
     this.filterProject = '';
     this.filterAssignee = '';
     this.showOthersTasks = false;
+    this.filterTodayOnly = false;
     this.draggedTaskId = null;
     this.userEmail = 'Personal Profile';
     this.sheetName = 'Tasks';
@@ -124,7 +125,7 @@ export class DailyApp {
     if (!dueDateStr) return { text: 'No due date', className: '' };
 
     if (status === 'Done') {
-      return { text: '✓ Done', className: 'completed' };
+      return { text: 'Done', className: 'completed' };
     }
 
     const today = new Date();
@@ -140,11 +141,11 @@ export class DailyApp {
     if (diffDays < 0) {
       const overdueDays = Math.abs(diffDays);
       return {
-        text: `⚠️ Overdue ${overdueDays}d`,
+        text: `Overdue ${overdueDays}d`,
         className: 'overdue'
       };
     } else if (diffDays === 0) {
-      return { text: '⚡ Due Today', className: 'due-today' };
+      return { text: 'Due Today', className: 'due-today' };
     } else if (diffDays === 1) {
       return { text: 'Due Tomorrow', className: 'due-soon' };
     } else {
@@ -205,21 +206,35 @@ export class DailyApp {
   }
 
 
+  toggleFilterTodayOnly() {
+    this.filterTodayOnly = !this.filterTodayOnly;
+    this.renderAll();
+  }
+
+
   clearFilters() {
     this.filterLabel = '';
     this.filterPriority = '';
     this.filterProject = '';
     this.filterAssignee = '';
+    this.filterTodayOnly = false;
+    this.showOthersTasks = false;
     this.searchQuery = '';
-    const s = document.getElementById('searchInput');
-    if (s) s.value = '';
+    ['searchInput', 'filterLabel', 'filterPriority', 'filterProject', 'filterAssignee'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
     this.renderAll();
   }
 
 
   getFilteredTasks() {
     const active = this.getActiveTasks();
+    const todayIdSet = this.filterTodayOnly && typeof this.getTodayTaskIds === 'function'
+      ? new Set(this.getTodayTaskIds())
+      : null;
     return active.filter(t => {
+      if (todayIdSet && !todayIdSet.has(t.ID)) return false;
       const matchQuery = !this.searchQuery ||
         (t.Title && t.Title.toLowerCase().includes(this.searchQuery)) ||
         (t.Description && t.Description.toLowerCase().includes(this.searchQuery)) ||
@@ -310,6 +325,18 @@ export class DailyApp {
       toggleBtn.classList.toggle('btn-secondary', !this.showOthersTasks);
     }
 
+    // 5b. Today filter toggle button
+    const todayBtn = document.getElementById('btnFilterToday');
+    const todayTxt = document.getElementById('filterTodayText');
+    if (todayBtn && todayTxt) {
+      const todayIds = typeof this.getTodayTaskIds === 'function' ? this.getTodayTaskIds() : [];
+      const activeIds = new Set(active.map(t => t.ID));
+      const todayCount = todayIds.filter(id => activeIds.has(id)).length;
+      todayTxt.textContent = `Today (${todayCount})`;
+      todayBtn.classList.toggle('btn-primary', !!this.filterTodayOnly);
+      todayBtn.classList.toggle('btn-secondary', !this.filterTodayOnly);
+    }
+
     // 6. Clear Filters button & mobile filter count badge
     const activeDropdownCount = [this.filterLabel, this.filterPriority, this.filterProject, this.filterAssignee].filter(Boolean).length;
     const mobileFilterBtn = document.getElementById('btnMobileFilterToggle');
@@ -321,7 +348,7 @@ export class DailyApp {
     }
     const clearBtn = document.getElementById('btnClearFilters');
     if (clearBtn) {
-      const hasAny = !!(activeDropdownCount > 0 || this.searchQuery);
+      const hasAny = !!(activeDropdownCount > 0 || this.filterTodayOnly || this.showOthersTasks || this.searchQuery);
       clearBtn.style.display = hasAny ? 'inline-flex' : 'none';
     }
   }
@@ -416,6 +443,15 @@ export class DailyApp {
       visibleViews: ['kanban', 'p2projects'],
       brandTag: '⚔️'
     };
+    const remote = getUserPreferences()?.workspacePrefs;
+    if (remote && typeof remote === 'object') {
+      return {
+        darkMode: !!remote.darkMode,
+        defaultView: remote.defaultView || 'kanban',
+        visibleViews: Array.isArray(remote.visibleViews) && remote.visibleViews.length > 0 ? remote.visibleViews : defaults.visibleViews,
+        brandTag: remote.brandTag !== undefined ? String(remote.brandTag) : defaults.brandTag
+      };
+    }
     try {
       const raw = localStorage.getItem('dm2_user_prefs');
       if (raw) {
@@ -434,6 +470,7 @@ export class DailyApp {
 
   saveUserPrefs(prefs) {
     try { localStorage.setItem('dm2_user_prefs', JSON.stringify(prefs)); } catch (e) {}
+    saveUserPreferences({ workspacePrefs: prefs });
   }
 
 

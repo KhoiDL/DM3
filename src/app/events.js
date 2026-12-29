@@ -58,6 +58,27 @@ export function registerGlobalEvents(app) {
       statusMenu.classList.remove('open');
     }
 
+    // Auto-close open right-column task entry pills when clicking outside them
+    const openPills = document.querySelectorAll('#taskModal .task-modal-sidebar .entry-field.is-open');
+    if (openPills.length > 0) {
+      let closedAny = false;
+      openPills.forEach((field) => {
+        if (!field.contains(e.target)) {
+          field.classList.remove('is-open');
+          closedAny = true;
+        }
+      });
+      if (closedAny && app) {
+        if (app._syncTaskPillBackdrop) app._syncTaskPillBackdrop();
+        if (app.refreshTaskEntryPreviews) app.refreshTaskEntryPreviews();
+      }
+    }
+
+    const taskNoteDd = document.getElementById('taskNoteLinkPickerDropdown');
+    if (taskNoteDd && taskNoteDd.classList.contains('open') && !e.target.closest('#noteLinkPickerWrap')) {
+      taskNoteDd.classList.remove('open');
+    }
+
     const mPicker = document.getElementById('milestoneTaskPicker');
     if (mPicker && mPicker.style.display !== 'none' && !mPicker.contains(e.target) && !e.target.closest('.btn-milestone-link-task')) {
       mPicker.style.display = 'none';

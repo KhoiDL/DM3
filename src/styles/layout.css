@@ -296,6 +296,19 @@
   cursor: pointer;
 }
 
+.filter-pill-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-full) !important;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 
 /* ─────────────────────────────────────────────────────────────────────
    LEFT SIDEBAR NAVIGATION
@@ -595,7 +608,7 @@ body.is-notes-view #headerPrimaryBtn {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.3);
-    z-index: 199;
+    z-index: 290;
   }
 
   .sidebar-backdrop.visible {
