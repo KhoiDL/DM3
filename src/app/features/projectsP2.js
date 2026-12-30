@@ -47,7 +47,7 @@ export const projectsP2Methods = {
       if (p.IsArchived) return false;
       if (!q) return true;
       const matchProj = (p.Name && p.Name.toLowerCase().includes(q)) || (p.Description && p.Description.toLowerCase().includes(q));
-      const matchTask = allTasks.some(t => t.ProjectId === p.ID && !t.IsArchived && t.Title && t.Title.toLowerCase().includes(q));
+      const matchTask = allTasks.some(t => t.ProjectId === p.ID && (!t.IsArchived || t.Status === 'Done') && t.Title && t.Title.toLowerCase().includes(q));
       return matchProj || matchTask;
     });
     const archived = this._p2Projects.filter(p => p.IsArchived);
@@ -58,7 +58,7 @@ export const projectsP2Methods = {
 
     grid.innerHTML = '';
     active.forEach((proj, idx) => {
-      const projTasks = allTasks.filter(t => t.ProjectId === proj.ID && !t.IsArchived);
+      const projTasks = allTasks.filter(t => t.ProjectId === proj.ID && (!t.IsArchived || t.Status === 'Done'));
       const done = projTasks.filter(t => t.Status === 'Done').length;
       const total = projTasks.length;
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -126,7 +126,7 @@ export const projectsP2Methods = {
       document.getElementById('p2ArchivedLabel').textContent = `Archived (${archived.length})`;
       archGrid.innerHTML = '';
       archived.forEach(proj => {
-        const projTasks = allTasks.filter(t => t.ProjectId === proj.ID);
+        const projTasks = allTasks.filter(t => t.ProjectId === proj.ID && (!t.IsArchived || t.Status === 'Done'));
         const done = projTasks.filter(t => t.Status === 'Done').length;
         const total = projTasks.length;
         const card = document.createElement('div');
@@ -191,7 +191,7 @@ export const projectsP2Methods = {
   _updateP2AssigneeFilterOptions(projectId) {
     const sel = document.getElementById('p2AssigneeFilter');
     if (!sel) return;
-    const projTasks = (this.tasks || []).filter(t => t.ProjectId === projectId && !t.IsArchived);
+    const projTasks = (this.tasks || []).filter(t => t.ProjectId === projectId && (!t.IsArchived || t.Status === 'Done'));
     const assignees = [...new Set(projTasks.map(t => (t.Assignee || '').trim()).filter(Boolean))].sort();
     const cur = this._p2AssigneeFilter || '';
     sel.innerHTML = '<option value="">All Assignees</option><option value="__me__">Unassigned / Me</option>';
@@ -281,7 +281,7 @@ export const projectsP2Methods = {
   _getFilteredP2Tasks(projectId) {
     const assFilter = this._p2AssigneeFilter || '';
     const base = (this.tasks || []).filter(t => {
-      if (t.ProjectId !== projectId || t.IsArchived) return false;
+      if (t.ProjectId !== projectId || (t.IsArchived && t.Status !== 'Done')) return false;
       if (!assFilter) return true;
       const a = (t.Assignee || '').trim();
       return assFilter === '__me__' ? !a : a === assFilter;
@@ -308,6 +308,70 @@ export const projectsP2Methods = {
     return base.filter(t => keepIds.has(t.ID));
   },
 
+  _computeP2CriticalIds(allTasks) {
+    const criticalIds = new Set();
+    const taskMap = new Map(allTasks.map(t => [t.ID, t]));
+    const durMap = new Map();
+    const toMs = (str) => {
+      if (!str) return null;
+      const d = new Date(str + 'T00:00:00');
+      return isNaN(d.getTime()) ? null : d.getTime();
+    };
+    allTasks.forEach(t => {
+      const s = toMs(t.StartDate || (t.CreatedAt ? t.CreatedAt.slice(0, 10) : ''));
+      const e = toMs(t.DueDate);
+      const dur = (s !== null && e !== null && e >= s) ? Math.max(1, Math.round((e - s) / 86400000) + 1) : 1;
+      durMap.set(t.ID, dur);
+    });
+
+    const succs = new Map();
+    const inDeg = new Map();
+    allTasks.forEach(t => succs.set(t.ID, []));
+    allTasks.forEach(t => {
+      const validDeps = (t.DependsOn || []).filter(d => taskMap.has(d) && d !== t.ID);
+      inDeg.set(t.ID, validDeps.length);
+      validDeps.forEach(depId => succs.get(depId).push(t.ID));
+    });
+
+    const queue = [];
+    allTasks.forEach(t => { if (inDeg.get(t.ID) === 0) queue.push(t.ID); });
+    const topo = [];
+    while (queue.length > 0) {
+      const u = queue.shift();
+      topo.push(u);
+      (succs.get(u) || []).forEach(v => {
+        inDeg.set(v, inDeg.get(v) - 1);
+        if (inDeg.get(v) === 0) queue.push(v);
+      });
+    }
+
+    const es = new Map();
+    const ef = new Map();
+    topo.forEach(u => {
+      const t = taskMap.get(u);
+      const dur = durMap.get(u) || 1;
+      const deps = (t.DependsOn || []).filter(d => ef.has(d));
+      const startVal = deps.length > 0 ? Math.max(...deps.map(d => ef.get(d))) : 0;
+      es.set(u, startVal);
+      ef.set(u, startVal + dur);
+    });
+
+    const maxEF = topo.length > 0 ? Math.max(...topo.map(u => ef.get(u) || 0)) : 0;
+    const ls = new Map();
+    const lf = new Map();
+    [...topo].reverse().forEach(u => {
+      const dur = durMap.get(u) || 1;
+      const kids = (succs.get(u) || []).filter(v => ls.has(v));
+      const finishVal = kids.length > 0 ? Math.min(...kids.map(v => ls.get(v))) : maxEF;
+      lf.set(u, finishVal);
+      ls.set(u, finishVal - dur);
+      if (maxEF > 0 && Math.abs((ls.get(u) - es.get(u))) < 0.001) {
+        criticalIds.add(u);
+      }
+    });
+    return criticalIds;
+  },
+
   renderP2TaskTree(projectId) {
     this._updateP2AssigneeFilterOptions(projectId);
     const tree = document.getElementById('p2TaskTree');
@@ -316,6 +380,7 @@ export const projectsP2Methods = {
     const projColor = proj?.Color || '#0071e3';
     const allTasks = this._getFilteredP2Tasks(projectId);
     if (!this._p2CollapsedNodes) this._p2CollapsedNodes = new Set();
+    const criticalIds = this._computeP2CriticalIds(allTasks);
 
     const doneCount = allTasks.filter(t => t.Status === 'Done').length;
     const pct = allTasks.length > 0 ? Math.round((doneCount / allTasks.length) * 100) : 0;
@@ -390,7 +455,7 @@ export const projectsP2Methods = {
       return `
         <div class="mm-branch">
           <div class="mm-node-wrap">
-            <div class="mm-node${isDone ? ' done-task' : ''}${isBlocked ? ' is-blocked' : ''}"
+            <div class="mm-node${isDone ? ' done-task' : ''}${isBlocked ? ' is-blocked' : ''}${criticalIds.has(task.ID) ? ' is-critical' : ''}"
                  data-node-id="${task.ID}"
                  draggable="true"
                  ondragstart="app.onMmDragStart(event, '${task.ID}')"
@@ -1628,7 +1693,7 @@ export const projectsP2Methods = {
 
   collapseAllP2Branches() {
     if (!this._currentP2ProjectId) return;
-    const allTasks = (this.tasks || []).filter(t => t.ProjectId === this._currentP2ProjectId && !t.IsArchived);
+    const allTasks = (this.tasks || []).filter(t => t.ProjectId === this._currentP2ProjectId && (!t.IsArchived || t.Status === 'Done'));
     const parentIds = new Set(allTasks.map(t => t.ParentTaskId).filter(Boolean));
     this._p2CollapsedNodes = parentIds;
     this.renderP2TaskTree(this._currentP2ProjectId);

@@ -337,7 +337,29 @@ export class DailyApp {
       todayBtn.classList.toggle('btn-secondary', !this.filterTodayOnly);
     }
 
-    // 6. Clear Filters button & mobile filter count badge
+    // 6. Sync compact filter pill labels & active states
+    const syncFilterPill = (selectId, displayId, pillId, fallback, shortVal) => {
+      const sel = document.getElementById(selectId);
+      const disp = document.getElementById(displayId);
+      const pill = document.getElementById(pillId);
+      const val = sel ? sel.value : '';
+      if (disp) {
+        if (!val) {
+          disp.textContent = fallback;
+        } else if (shortVal) {
+          disp.textContent = shortVal;
+        } else {
+          disp.textContent = sel.options[sel.selectedIndex]?.textContent || val;
+        }
+      }
+      if (pill) pill.classList.toggle('is-active', !!val);
+    };
+    syncFilterPill('filterLabel', 'filterLabelDisplay', 'pillFilterLabel', 'Labels');
+    syncFilterPill('filterPriority', 'filterPriorityDisplay', 'pillFilterPriority', 'Priority', this.filterPriority || '');
+    syncFilterPill('filterProject', 'filterProjectDisplay', 'pillFilterProject', 'Project');
+    syncFilterPill('filterAssignee', 'filterAssigneeDisplay', 'pillFilterAssignee', 'Assignee');
+
+    // 7. Clear Filters button & mobile filter count badge
     const activeDropdownCount = [this.filterLabel, this.filterPriority, this.filterProject, this.filterAssignee].filter(Boolean).length;
     const mobileFilterBtn = document.getElementById('btnMobileFilterToggle');
     const mobileFilterCount = document.getElementById('mobileFilterCount');
@@ -571,7 +593,7 @@ export class DailyApp {
 
   toggleSidebar() {
     if (window.innerWidth <= 768) {
-      this.openMobileSidebar();
+      this.openProfileModal();
       return;
     }
     const hidden = document.body.classList.toggle('sidebar-hidden');

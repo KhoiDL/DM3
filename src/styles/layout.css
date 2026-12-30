@@ -33,8 +33,8 @@
 .brand-logo {
   width: 34px;
   height: 34px;
-  background: linear-gradient(135deg, var(--pantone-classic-blue), var(--pantone-ultra-violet));
-  border-radius: var(--radius-md);
+  background: transparent;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -283,6 +283,78 @@
   letter-spacing: 0.04em;
 }
 
+.filter-select-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.filter-select-pill:hover {
+  background: var(--bg-subtle);
+  border-color: rgba(0, 113, 227, 0.35);
+}
+
+.filter-select-pill.is-active {
+  background: rgba(0, 113, 227, 0.12);
+  border-color: rgba(0, 113, 227, 0.45);
+  color: var(--pantone-classic-blue);
+}
+
+.filter-pill-text {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-pill-chev {
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.filter-select-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+
+body.dark-mode .filter-select-pill {
+  background: var(--bg-subtle);
+  border-color: rgba(255, 255, 255, 0.10);
+  color: var(--text-primary);
+}
+
+body.dark-mode .filter-select-pill:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+body.dark-mode .filter-select-pill.is-active {
+  background: rgba(10, 132, 255, 0.20);
+  border-color: rgba(100, 181, 255, 0.45);
+  color: #64B5FF;
+}
+
 .filter-select {
   height: 30px;
   padding: 0 10px;
@@ -296,12 +368,16 @@
   cursor: pointer;
 }
 
-.filter-pill-btn {
-  height: 30px;
-  min-height: 30px;
-  padding: 0 11px;
+.filter-pill-btn,
+#btnFilterToday,
+#btnToggleDelegated,
+#btnClearFilters {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 11px !important;
   border-radius: var(--radius-full) !important;
-  font-size: 12px;
+  font-size: 12px !important;
+  line-height: 1 !important;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -352,11 +428,8 @@ body {
 }
 
 #app-sidebar .sidebar-brand .brand-logo {
-  font-size: 15px;
-  font-weight: 800;
-  background: var(--pantone-classic-blue);
-  color: #fff;
-  border-radius: 8px;
+  background: transparent;
+  border-radius: 0;
   width: 32px;
   height: 32px;
   display: flex;
@@ -502,54 +575,112 @@ body.sidebar-hidden .main-container {
 
 /* ── DARK MODE ── */
 body.dark-mode {
-  --bg-canvas: #0D0D0F;
-  --bg-surface: #1C1C1E;
-  --bg-surface-elevated: rgba(28, 28, 30, 0.90);
-  --bg-subtle: #2C2C2E;
-  --bg-hover: rgba(255, 255, 255, 0.07);
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --text-primary: #F5F5F7;
-  --text-secondary: #A1A1A6;
-  --text-tertiary: #7A7A80;
+  --bg-canvas: #0E0E11;
+  --bg-surface: #18181C;
+  --bg-surface-elevated: rgba(24, 24, 28, 0.92);
+  --bg-subtle: #25252A;
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --border-subtle: rgba(255, 255, 255, 0.095);
+  --text-primary: #F2F2F5;
+  --text-secondary: #A1A1AA;
+  --text-tertiary: #71717A;
   color-scheme: dark;
 }
+body.dark-mode ::selection {
+  background: rgba(10, 132, 255, 0.36);
+  color: #FFFFFF;
+}
+body.dark-mode .app-header {
+  background: rgba(18, 18, 22, 0.82);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode #app-sidebar {
+  background: #141417;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+body.dark-mode .sidebar-nav-item:hover {
+  background: rgba(255, 255, 255, 0.065);
+  color: var(--text-primary);
+}
+body.dark-mode .sidebar-nav-item.active {
+  background: rgba(10, 132, 255, 0.16);
+  color: #64B5FF;
+}
+body.dark-mode .sidebar-profile-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+body.dark-mode .sidebar-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+body.dark-mode .mobile-bottom-nav {
+  background: rgba(20, 20, 24, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
 body.dark-mode .mm-viewport {
-  background-color: #141416;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-color: #121215;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
 }
 body.dark-mode .gantt-time-header {
-  background: #18181A;
+  background: #16161A;
 }
 body.dark-mode .p2-dropdown-menu,
 body.dark-mode .mm-drop-menu,
 body.dark-mode .mm-zoom-bar {
-  background: rgba(36, 36, 38, 0.96);
+  background: rgba(30, 30, 35, 0.96);
   border-color: rgba(255, 255, 255, 0.12);
 }
 body.dark-mode .p2-baseline-summary,
 body.dark-mode .p2-empty-mindmap {
-  background: rgba(28, 28, 30, 0.85);
+  background: rgba(24, 24, 28, 0.88);
 }
 body.dark-mode .kanban-col {
-  background: rgba(255, 255, 255, 0.035);
+  background: #141418;
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+body.dark-mode .kanban-col.drag-over {
+  background: rgba(10, 132, 255, 0.09);
+  border-color: rgba(10, 132, 255, 0.45);
 }
 body.dark-mode .form-input,
 body.dark-mode .form-select,
 body.dark-mode .filter-select,
 body.dark-mode .search-input {
   background-color: var(--bg-subtle);
+  border-color: rgba(255, 255, 255, 0.10);
   color: var(--text-primary);
+}
+body.dark-mode .filter-select:hover,
+body.dark-mode .search-input:hover {
+  border-color: rgba(255, 255, 255, 0.20);
+}
+body.dark-mode .filter-select option,
+body.dark-mode .form-select option {
+  background: #1E1E22;
+  color: #F2F2F5;
 }
 body.dark-mode .btn-archive-header,
 body.dark-mode .p2-detail-back,
 body.dark-mode .p2-assignee-wrap,
 body.dark-mode .p2-seg-group,
 body.dark-mode .btn-sm.btn-secondary {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.10);
   color: var(--text-primary);
 }
+body.dark-mode .btn-archive-header:hover,
+body.dark-mode .p2-detail-back:hover,
+body.dark-mode .btn-sm.btn-secondary:hover,
+body.dark-mode .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
 body.dark-mode .p2-seg-btn.active {
-  background: #2C2C2E;
+  background: #2C2C32;
   color: #fff;
 }
 
@@ -630,6 +761,14 @@ body.is-notes-view #headerPrimaryBtn {
 
 .filter-dropdowns {
   display: contents;
+}
+
+.mobile-primary-fab {
+  display: none;
+}
+
+.settings-icon-mobile {
+  display: none;
 }
 
 .mobile-bottom-nav {

@@ -54,15 +54,15 @@
     max-width: 100%;
   }
 
-  /* ── Safe-area-aware 2-row iOS header: Row 1 Brand + Archive, Row 2 Search + Filter + Hide Others + New Task ── */
+  /* ── Clean mobile header: Row 1 = Sidebar + Darkmode, Row 2 = Search + Filter + Today + Others + Archive ── */
   .app-header {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
     align-items: center !important;
-    padding: max(10px, env(safe-area-inset-top))
+    padding: max(8px, env(safe-area-inset-top))
              max(12px, env(safe-area-inset-right))
-             10px
+             8px
              max(12px, env(safe-area-inset-left)) !important;
     gap: 6px !important;
     row-gap: 8px !important;
@@ -71,34 +71,27 @@
     box-sizing: border-box;
   }
 
+  .app-header::after {
+    content: '';
+    order: 5;
+    flex: 1 1 100%;
+    height: 0;
+  }
+
   .header-top,
-  .header-actions {
+  .header-actions,
+  .brand-section {
     display: contents !important;
   }
 
-  .brand-section {
-    order: 1 !important;
-    flex: 1 1 calc(100% - 62px) !important;
-    min-width: 0 !important;
-    gap: 8px !important;
-  }
-
-  .brand-section > div {
-    min-width: 0 !important;
-  }
-
-  .brand-title {
-    font-size: 16px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
+  .brand-section > div,
+  .brand-title,
   .brand-tag {
     display: none !important;
   }
 
-  .sidebar-toggle-btn {
+  #btnSidebarToggle {
+    order: 1 !important;
     width: 34px !important;
     height: 34px !important;
     min-width: 34px !important;
@@ -106,51 +99,111 @@
     margin-right: 0 !important;
   }
 
-  .btn-archive-header {
-    order: 2 !important;
-    padding: 0 9px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    flex-shrink: 0 !important;
-    gap: 4px !important;
-  }
-
-  .btn-archive-header span:not(.tab-badge) {
+  #btnSidebarToggle .sidebar-icon-desktop {
     display: none !important;
   }
 
-  /* Row 2: Search bar + Filter icon + Hide others + New task on ONE single row */
-  .search-box {
-    order: 10 !important;
-    flex: 1 1 0 !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
+  #btnSidebarToggle .settings-icon-mobile {
+    display: block !important;
   }
 
-  .search-box:focus-within {
-    width: auto !important;
+  #btnDarkModeToggle {
+    order: 2 !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    flex-shrink: 0 !important;
+    margin-right: auto !important;
+  }
+
+  /* Row 2 controls — uniform 30px height, never jumping */
+  .search-box {
+    order: 10 !important;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: none !important;
   }
 
   .search-input {
     width: 100% !important;
-    height: 34px !important;
+    height: 30px !important;
     font-size: 14px !important;
-    padding-left: 32px !important;
+    padding: 0 8px 0 30px !important;
   }
 
-  #headerPrimaryBtn {
-    order: 13 !important;
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    min-height: 34px !important;
+  .search-box .search-icon {
+    left: 9px !important;
+  }
+
+  .search-box:not(:focus-within) .search-input::placeholder {
+    color: transparent !important;
+  }
+
+  /* When Search is focused: stretch full Row 2 and hide sibling controls */
+  .app-header:has(.search-box:focus-within) .search-box {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    order: 10 !important;
+  }
+
+  .app-header:has(.search-box:focus-within) .search-input {
+    padding: 0 12px 0 34px !important;
+    font-size: 16px !important;
+  }
+
+  .app-header:has(.search-box:focus-within) #btnMobileFilterToggle,
+  .app-header:has(.search-box:focus-within) #btnFilterToday,
+  .app-header:has(.search-box:focus-within) #btnToggleDelegated,
+  .app-header:has(.search-box:focus-within) .btn-archive-header,
+  .app-header:has(.search-box:focus-within) #btnClearFilters,
+  .app-header:has(.search-box:focus-within) .filter-dropdowns {
+    display: none !important;
+  }
+
+  /* Icon-only Archive button at end of Row 2 */
+  .btn-archive-header {
+    order: 14 !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
     padding: 0 !important;
+    border-radius: var(--radius-full) !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
+    margin-left: auto !important;
   }
 
+  .btn-archive-header span {
+    display: none !important;
+  }
+
+  /* Hide header primary button on mobile; use true viewport-fixed FAB instead */
+  #headerPrimaryBtn,
   #headerPrimaryLabel {
+    display: none !important;
+  }
+
+  .mobile-primary-fab {
+    display: inline-flex !important;
+    position: fixed !important;
+    right: max(14px, env(safe-area-inset-right)) !important;
+    bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+    z-index: 190 !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: var(--pantone-classic-blue) !important;
+    color: #fff !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 6px 18px rgba(0, 113, 227, 0.36) !important;
+  }
+
+  body.is-notes-view .mobile-primary-fab {
     display: none !important;
   }
 
@@ -218,8 +271,8 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    height: 34px;
-    min-width: 34px;
+    height: 30px;
+    min-width: 30px;
     padding: 0 8px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-full);
@@ -468,6 +521,7 @@
   /* ── 5. Notes: stacked layout ── */
   .notes-app {
     grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
     height: auto !important;
     min-height: auto !important;
     max-width: 100% !important;

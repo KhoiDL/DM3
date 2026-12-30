@@ -1,10 +1,14 @@
 import { showTableToolbar, hideTableToolbar, handleTableCopy } from '../lib/tableEditor.js';
+import { initLinkPillHover } from '../lib/linkEnhancer.js';
+import { initCommandPalette, closeCommandPalette } from '../lib/commandPalette.js';
 
 /**
  * Registers global keyboard shortcuts, outside-click dropdown closures,
  * rich-text internal link navigation, and unload flush handlers.
  */
 export function registerGlobalEvents(app) {
+  initLinkPillHover(app);
+  initCommandPalette(app);
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'n' || e.key === 'N') && app && app.currentView === 'notes') {
       e.preventDefault();
@@ -13,6 +17,7 @@ export function registerGlobalEvents(app) {
     }
 
     if (e.key === 'Escape') {
+      closeCommandPalette();
       const picker = document.getElementById('taskLinkPickerDropdown');
       const prompt = document.getElementById('rteLinkPrompt');
       const notePrompt = document.getElementById('noteLinkPrompt');
@@ -50,6 +55,14 @@ export function registerGlobalEvents(app) {
       });
     }
   });
+
+  // Track where pointer pressed so dragging text out of Task modal doesn't trigger backdrop close
+  document.addEventListener('pointerdown', (e) => {
+    const taskModal = document.getElementById('taskModal');
+    if (taskModal && app) {
+      app._taskModalPointerDownOnBackdrop = (e.target === taskModal);
+    }
+  }, true);
 
   document.addEventListener('click', (e) => {
     const statusMenu = document.getElementById('taskStatusMenu');

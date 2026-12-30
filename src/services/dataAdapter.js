@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase.js';
 import { processTaskImages, processNoteBodyImages } from '../lib/storage.js';
 import { getCurrentAuthUser, getCurrentAuthEmail } from './auth.js';
+import { broadcastSync } from './realtimeSync.js';
 
 function mapToConstraintStatus(status) {
   if (status === 'Done') return 'Done';
@@ -161,6 +162,7 @@ export class SupabaseGasRunner {
       taskData.Images = images;
       taskData.UpdatedAt = now;
       taskData.DoneAt = doneAt || '';
+      broadcastSync('tasks');
       this._resolve({ success: true, task: taskData });
     } catch (err) {
       this._reject(err);
@@ -181,6 +183,7 @@ export class SupabaseGasRunner {
         .eq('id', taskId)
         .eq('user_id', user.id);
       if (error) throw error;
+      broadcastSync('tasks');
       this._resolve({ success: true, archivedId: taskId });
     } catch (err) {
       this._reject(err);
@@ -197,6 +200,7 @@ export class SupabaseGasRunner {
         .eq('id', taskId)
         .eq('user_id', user.id);
       if (error) throw error;
+      broadcastSync('tasks');
       this._resolve({ success: true, restoredId: taskId });
     } catch (err) {
       this._reject(err);
@@ -213,6 +217,7 @@ export class SupabaseGasRunner {
         .eq('id', taskId)
         .eq('user_id', user.id);
       if (error) throw error;
+      broadcastSync('tasks');
       this._resolve({ success: true, deletedId: taskId });
     } catch (err) {
       this._reject(err);
@@ -278,6 +283,7 @@ export class SupabaseGasRunner {
         .select()
         .single();
       if (error) throw error;
+      broadcastSync('projects');
       this._resolve({ success: true, project: { ...data, ID: saved.id } });
     } catch (err) {
       this._reject(err);
@@ -532,6 +538,7 @@ export class SupabaseGasRunner {
 
       goalData.id = id;
       goalData.updatedAt = now;
+      broadcastSync('goals');
       this._resolve({ success: true, goal: goalData });
     } catch (err) {
       this._reject(err);
@@ -640,6 +647,7 @@ export class SupabaseGasRunner {
       noteData.ID = id;
       noteData.Body = processedBody;
       noteData.UpdatedAt = now;
+      broadcastSync('notes');
       this._resolve({ success: true, note: noteData });
     } catch (err) {
       this._reject(err);
@@ -656,6 +664,7 @@ export class SupabaseGasRunner {
         .eq('id', noteId)
         .eq('user_id', user.id);
       if (error) throw error;
+      broadcastSync('notes');
       this._resolve({ success: true, archivedId: noteId });
     } catch (err) {
       this._reject(err);
@@ -672,6 +681,7 @@ export class SupabaseGasRunner {
         .eq('id', noteId)
         .eq('user_id', user.id);
       if (error) throw error;
+      broadcastSync('notes');
       this._resolve({ success: true, restoredId: noteId });
     } catch (err) {
       this._reject(err);
@@ -688,6 +698,7 @@ export class SupabaseGasRunner {
         .eq('id', noteId)
         .eq('user_id', user.id);
       if (error) throw error;
+      broadcastSync('notes');
       this._resolve({ success: true, deletedId: noteId });
     } catch (err) {
       this._reject(err);

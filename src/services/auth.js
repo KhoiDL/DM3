@@ -1,9 +1,17 @@
 import { supabase } from '../lib/supabase.js';
 import { startAuthDashboardAnim, stopAuthDashboardAnim } from './authDashboardAnim.js';
+import { startRealtimeSync, stopRealtimeSync, broadcastSync } from './realtimeSync.js';
 
 let currentAuthUser = null;
 let currentAuthEmail = null;
 let authMode = 'signin'; // 'signin' | 'signup'
+
+window.__applySyncedUser = (user) => {
+  if (user) {
+    currentAuthUser = user;
+    currentAuthEmail = user.email || currentAuthEmail;
+  }
+};
 
 export function getCurrentAuthUser() {
   return currentAuthUser;
@@ -29,6 +37,7 @@ export async function saveUserPreferences(patch) {
       console.error('Failed to save user preferences to DB:', error);
     } else if (data?.user) {
       currentAuthUser = data.user;
+      broadcastSync('prefs');
     }
   } catch (err) {
     console.error('Exception saving user preferences:', err);
@@ -106,6 +115,7 @@ export async function handleAuthSubmit(e) {
         window.app.loadGoals();
         window.app.loadNotes();
       }
+      startRealtimeSync(data.user.id);
     }
   } catch (err) {
     showAuthAlert(err.message || 'Authentication failed. Please check credentials.');
@@ -117,6 +127,7 @@ export async function handleAuthSubmit(e) {
 
 export async function handleSupabaseSignOut() {
   if (window.gcalSync) window.gcalSync.resetSession();
+  stopRealtimeSync();
   if (supabase) await supabase.auth.signOut();
   currentAuthUser = null;
   currentAuthEmail = null;
@@ -217,6 +228,7 @@ export async function initAuthSession() {
       window.app.loadGoals();
       window.app.loadNotes();
     }
+    startRealtimeSync(session.user.id);
   } else {
     openAuthModal();
     updateAuthUI();
@@ -243,9 +255,11 @@ export async function initAuthSession() {
         window.app.loadGoals();
         window.app.loadNotes();
       }
+      startRealtimeSync(nextSession.user.id);
     } else {
       currentAuthUser = null;
       currentAuthEmail = null;
+      stopRealtimeSync();
       if (window.gcalSync) window.gcalSync.resetSession();
       if (window.app) {
         window.app.tasks = [];

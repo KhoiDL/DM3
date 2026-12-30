@@ -1,5 +1,5 @@
 import { PANTONE_PALETTE, INITIAL_SAMPLE_TASKS, getDateOffset } from '../../lib/constants.js';
-import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
+import { escapeHtml, getDescPlainText, handleCleanPaste } from '../../lib/dom.js';
 import { toggleChecklistInEditor, handleChecklistKeydown, indentChecklistInEditor, setRichEditorContent } from '../../lib/checklist.js';
 import { insertTableInEditor, handleTableKeydown, hideTableToolbar } from '../../lib/tableEditor.js';
 import { getCurrentAuthUser, openAuthModal, getUserPreferences, saveUserPreferences } from '../../services/auth.js';
@@ -311,7 +311,17 @@ export const tasksMethods = {
               this.saveFormDraft();
               this.showToast('Image attached ✓');
             }
+            return;
           }
+        }
+
+        // 4. Clean paste into Task Description & Acceptance Criteria (match app format)
+        const active = document.activeElement;
+        if (active && (active.id === 'taskDescription' || active.id === 'taskAcceptanceCriteria')) {
+          handleCleanPaste(e, () => {
+            this.saveFormDraft();
+            this.refreshTaskEntryPreviews();
+          });
         }
       };
 
@@ -1851,16 +1861,27 @@ export const tasksMethods = {
     this._populateTaskModalProjectFields(null);
     this.resetTaskModalEntries();
     document.getElementById('taskModal').classList.add('active');
-    this.toggleTaskEntry('title', true);
+    setTimeout(() => {
+      const titleEl = document.getElementById('taskTitle');
+      if (titleEl) {
+        titleEl.focus();
+        titleEl.select?.();
+      }
+    }, 30);
   },
 
   openEditModal(taskId) {
     const task = this.tasks.find(t => t.ID === taskId);
     if (!task) return;
 
-    // Check if there is an unsaved draft specifically for this task ID
+    // Check if there is an unsaved draft specifically for this task ID that is newer than DB data
     const draft = this.loadFormDraft();
-    const hasTaskDraft = draft && draft.taskId === taskId;
+    const taskUpdatedMs = task.UpdatedAt ? new Date(task.UpdatedAt).getTime() : 0;
+    const isDraftStale = !!(draft && draft.taskId === taskId && taskUpdatedMs && (draft.ts || 0) <= taskUpdatedMs);
+    if (isDraftStale) {
+      this.clearFormDraft();
+    }
+    const hasTaskDraft = !!(draft && draft.taskId === taskId && !isDraftStale);
 
     document.getElementById('modalTitle').textContent = 'Task Details';
     document.getElementById('taskId').value = task.ID;
@@ -2102,9 +2123,11 @@ export const tasksMethods = {
   },
 
   closeModal(clearDraft = false) {
+    const taskId = document.getElementById('taskId')?.value || '';
     if (!clearDraft) {
-      // Immediately capture whatever is in the form before closing
-      this.saveFormDraft();
+      // Only auto-save drafts on close for unsaved new tasks; existing tasks
+      // save drafts on actual input events so closing without edits never caches stale DB data.
+      if (!taskId) this.saveFormDraft();
     } else {
       this.clearFormDraft();
     }
@@ -2116,8 +2139,9 @@ export const tasksMethods = {
   },
 
   handleModalBackdropClick(e) {
-    if (e.target === document.getElementById('taskModal')) {
-      this.saveFormDraft();
+    const modal = document.getElementById('taskModal');
+    if (e.target === modal && this._taskModalPointerDownOnBackdrop) {
+      this._taskModalPointerDownOnBackdrop = false;
       this.closeModal(false);
     }
   },
@@ -2171,7 +2195,7 @@ export const tasksMethods = {
     }
     const titleInput = document.getElementById('taskTitle');
     if (titleInput && !titleInput.value.trim()) {
-      this.toggleTaskEntry('title', true);
+      titleInput.focus();
       this.showToast('Please enter a Task Name', 'warning');
       return;
     }

@@ -1,4 +1,4 @@
-import { escapeHtml, getDescPlainText } from '../../lib/dom.js';
+import { escapeHtml, getDescPlainText, handleCleanPaste } from '../../lib/dom.js';
 import { toggleChecklistInEditor, handleChecklistKeydown, indentChecklistInEditor } from '../../lib/checklist.js';
 import { insertTableInEditor, handleTableKeydown } from '../../lib/tableEditor.js';
 import { getCurrentAuthUser, getUserPreferences, saveUserPreferences } from '../../services/auth.js';
@@ -1109,7 +1109,9 @@ export const notesMethods = {
         a.rel = 'noopener noreferrer';
         document.execCommand('insertHTML', false, a.outerHTML + '&#8203;');
         this.onNoteEditorChange();
+        return;
       }
+      handleCleanPaste(e, () => this.onNoteEditorChange());
     });
   }
 

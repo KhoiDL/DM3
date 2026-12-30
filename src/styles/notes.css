@@ -4,6 +4,7 @@
 .notes-app {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0;
   height: calc(100vh - 120px);
   min-height: 480px;
@@ -341,9 +342,9 @@ body.dark-mode .notes-folder-menu {
 }
 
 .notes-editor-pane {
-  display: flex;
-  flex-direction: column;
+  display: block;
   min-width: 0;
+  min-height: 0;
   height: 100%;
   overflow-y: auto;
   background: #FFFEFA;
@@ -351,6 +352,7 @@ body.dark-mode .notes-folder-menu {
 }
 
 .notes-editor-pane.empty-state {
+  display: flex;
   align-items: center;
   justify-content: center;
   background: var(--bg-canvas);
@@ -381,9 +383,10 @@ body.dark-mode .notes-folder-menu {
   top: 10px;
   z-index: 20;
   align-self: center;
+  flex-shrink: 0;
   width: fit-content;
   max-width: calc(100% - 24px);
-  margin: 12px 12px 4px;
+  margin: 12px auto 4px;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -625,9 +628,10 @@ body.dark-mode .notes-color-menu {
 }
 
 #notesEditor {
-  flex: 1 0 auto;
-  min-height: auto;
+  display: flex;
   flex-direction: column;
+  min-height: 100%;
+  height: auto;
 }
 
 /* Responsive */
